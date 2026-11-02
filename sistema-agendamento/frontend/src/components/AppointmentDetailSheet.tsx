@@ -103,8 +103,15 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
             <h2 className="mt-2 text-lg font-semibold text-zinc-900 lg:text-xl">{appointment.service_name}</h2>
             <p className="text-sm text-zinc-600">{formatDateTime(appointment.starts_at)} · {appointment.duration_minutes} min</p>
           </div>
-          <button type="button" onClick={onClose} className="rounded-lg px-2 py-1 text-2xl leading-none text-zinc-500 hover:bg-zinc-100">
-            ×
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm font-semibold text-zinc-800 shadow-sm active:bg-zinc-100 lg:min-h-0 lg:border-0 lg:bg-transparent lg:px-2 lg:py-1 lg:text-2xl lg:font-normal lg:text-zinc-500 lg:shadow-none lg:hover:bg-zinc-100"
+          >
+            <span className="lg:hidden">Fechar</span>
+            <span className="hidden lg:inline" aria-hidden>
+              ×
+            </span>
           </button>
         </div>
 
@@ -240,7 +247,15 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
           {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
         </div>
 
-        <div className="flex flex-wrap gap-2 border-t border-zinc-200 px-4 py-4 lg:px-6">
+        <div className="flex flex-col gap-3 border-t border-zinc-200 px-4 py-4 lg:px-6">
+          <button
+            type="button"
+            onClick={onClose}
+            className="w-full rounded-xl border border-zinc-300 bg-white py-3 text-base font-semibold text-zinc-800 shadow-sm active:bg-zinc-50 lg:hidden"
+          >
+            Fechar detalhe
+          </button>
+          <div className="flex flex-wrap gap-2">
           {!editing ? (
             <>
               {!isFinal ? (
@@ -301,6 +316,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
               </button>
             </>
           )}
+          </div>
         </div>
       </div>
     </div>
