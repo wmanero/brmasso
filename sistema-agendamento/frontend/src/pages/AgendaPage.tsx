@@ -208,7 +208,7 @@ export function AgendaPage() {
 
       <div
         className={`grid gap-3 lg:gap-4 ${
-          viewMode === 'day' ? 'grid-cols-1 lg:max-w-xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7'
+          viewMode === 'day' ? 'grid-cols-1 lg:max-w-xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 lg:items-start'
         }`}
       >
         {days.map((day) => {
@@ -216,7 +216,7 @@ export function AgendaPage() {
           return (
             <section
               key={day.toISOString()}
-              className="flex min-h-0 flex-col rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:min-h-[280px]"
+              className="flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm lg:p-3.5"
             >
               <h3 className="border-b border-zinc-100 pb-2 text-sm font-semibold capitalize text-zinc-800 lg:text-base">
                 {formatDayLabel(day)}
@@ -224,11 +224,11 @@ export function AgendaPage() {
               {items.length === 0 ? (
                 <p className="mt-3 text-sm text-zinc-400">Sem agendamentos</p>
               ) : (
-                <ul className="mt-3 space-y-2 lg:flex-1 lg:overflow-y-auto lg:pr-1">
+                <ul className="mt-3 space-y-2">
                   {items.map((appt) => (
                     <li
                       key={appt.id}
-                      className={`overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50 ${
+                      className={`rounded-xl border border-zinc-100 bg-zinc-50 ${
                         appt.status === 'cancelled' ? 'opacity-60' : ''
                       }`}
                       style={{ borderLeftWidth: 4, borderLeftColor: appt.therapist_color ?? '#6366f1' }}
@@ -236,17 +236,21 @@ export function AgendaPage() {
                       <button
                         type="button"
                         onClick={() => setSelected(appt)}
-                        className="w-full p-3 text-left transition hover:bg-white lg:p-3.5"
+                        className="w-full min-w-0 p-3 text-left transition hover:bg-white lg:p-3.5"
                       >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
                           <p className="font-medium text-zinc-900">{formatTime(appt.starts_at)}</p>
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${statusBadgeClass(appt.status)}`}>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium leading-tight ${statusBadgeClass(appt.status)}`}
+                          >
                             {statusLabel(appt.status)}
                           </span>
                         </div>
-                        <p className="text-sm font-medium text-zinc-800">{appt.client_name}</p>
-                        <p className="text-sm text-zinc-600">{appt.service_name}</p>
-                        <p className="text-xs text-zinc-500">{appt.therapist_name}</p>
+                        <p className="mt-1.5 break-words text-sm font-medium leading-snug text-zinc-800">
+                          {appt.client_name}
+                        </p>
+                        <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>
+                        <p className="mt-0.5 break-words text-xs leading-snug text-zinc-500">{appt.therapist_name}</p>
                       </button>
                       {canSendAppointmentWhatsApp(appt, user?.id) ? (
                         <div className="border-t border-zinc-100 px-3 pb-3 pt-2">
