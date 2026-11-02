@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
+import { formatPersonName } from '../lib/formatters'
 
 export function AccountPage() {
   const { token, user, setUserProfile } = useAuth()
@@ -87,7 +88,8 @@ export function AccountPage() {
             minLength={2}
             maxLength={120}
             value={fullName}
-            onChange={(e) => setFullName(e.target.value)}
+            onChange={(e) => setFullName(formatPersonName(e.target.value))}
+            autoComplete="name"
             className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3"
           />
         </label>

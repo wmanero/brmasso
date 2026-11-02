@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
+import { emailFieldError, formatBrazilPhone, formatPersonName, phoneDigits } from '../lib/formatters'
 import type { Client } from '../types'
 
 export function ClientsPage() {
@@ -13,6 +14,7 @@ export function ClientsPage() {
   const [form, setForm] = useState({ full_name: '', phone: '', email: '', notes: '' })
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  const [emailError, setEmailError] = useState<string | null>(null)
 
   async function load() {
     if (!token) return
@@ -27,7 +29,12 @@ export function ClientsPage() {
   const filtered = clients.filter((c) => {
     const q = query.trim().toLowerCase()
     if (!q) return true
-    return c.full_name.toLowerCase().includes(q) || c.phone.includes(q)
+    const phoneQ = phoneDigits(q)
+    return (
+      c.full_name.toLowerCase().includes(q) ||
+      c.phone.includes(q) ||
+      (phoneQ.length > 0 && phoneDigits(c.phone).includes(phoneQ))
+    )
   })
 
   async function handleCreate(event: FormEvent) {
@@ -35,6 +42,9 @@ export function ClientsPage() {
     if (!token) return
     setMessage('')
     setError('')
+    const emailErr = emailFieldError(form.email, true)
+    setEmailError(emailErr)
+    if (emailErr) return
     try {
       await api.createClient(token, {
         full_name: form.full_name.trim(),
@@ -83,7 +93,8 @@ export function ClientsPage() {
             <input
               required
               value={form.full_name}
-              onChange={(e) => setForm((f) => ({ ...f, full_name: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, full_name: formatPersonName(e.target.value) }))}
+              autoComplete="name"
               className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
             />
           </label>
@@ -91,8 +102,12 @@ export function ClientsPage() {
             Telefone
             <input
               required
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel"
+              placeholder="(11) 98765-4321"
               value={form.phone}
-              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+              onChange={(e) => setForm((f) => ({ ...f, phone: formatBrazilPhone(e.target.value) }))}
               className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
             />
           </label>
@@ -100,10 +115,19 @@ export function ClientsPage() {
             E-mail (opcional)
             <input
               type="email"
+              autoComplete="email"
               value={form.email}
-              onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-              className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
+              onChange={(e) => {
+                setForm((f) => ({ ...f, email: e.target.value }))
+                if (emailError) setEmailError(null)
+              }}
+              onBlur={() => setEmailError(emailFieldError(form.email, true))}
+              aria-invalid={emailError ? true : undefined}
+              className={`mt-1 w-full rounded-xl border px-3 py-2 ${
+                emailError ? 'border-red-500' : 'border-zinc-300'
+              }`}
             />
+            {emailError ? <span className="mt-1 block text-xs text-red-600">{emailError}</span> : null}
           </label>
           <label className="block text-sm">
             Observacoes
