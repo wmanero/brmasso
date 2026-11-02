@@ -39,9 +39,10 @@ export function toDatetimeLocalField(iso: string): string {
 }
 
 export function splitDatetimeLocal(value: string): { date: string; time: string } {
+  if (!value) return { date: '', time: '' }
   const [date = '', timePart = ''] = value.split('T')
   const time = timePart.slice(0, 5)
-  return { date, time: time || '09:00' }
+  return { date, time }
 }
 
 export function joinDatetimeLocal(date: string, time: string): string {

@@ -26,7 +26,7 @@ export function ServiceSelect({ value, onChange, className = 'field-select mt-1'
       {!known && allowLegacy && value ? (
         <option value={value}>{value} (cadastro anterior)</option>
       ) : null}
-      {!value && !required ? <option value="">Selecione</option> : null}
+      {!value ? <option value="">Selecione</option> : null}
       {groups.map((group) => (
         <optgroup key={group.label} label={group.label}>
           {group.items.map((item) => (

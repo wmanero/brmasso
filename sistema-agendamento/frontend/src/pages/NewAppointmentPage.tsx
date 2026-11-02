@@ -5,12 +5,11 @@ import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
 import { ServiceSelect } from '../components/ServiceSelect'
-import { DEFAULT_SERVICE_TITLE } from '../data/services'
-import { datetimeLocalFieldToApi, defaultAppointmentStart } from '../lib/datetime'
+import { datetimeLocalFieldToApi } from '../lib/datetime'
 import type { AppointmentStatus, Client, User } from '../types'
 
 export function NewAppointmentPage() {
-  const { token, user } = useAuth()
+  const { token } = useAuth()
   const navigate = useNavigate()
   const [clients, setClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
@@ -18,9 +17,9 @@ export function NewAppointmentPage() {
   const [form, setForm] = useState({
     client_id: '',
     therapist_id: '',
-    service_name: DEFAULT_SERVICE_TITLE,
-    starts_at: defaultAppointmentStart(),
-    duration_minutes: '60',
+    service_name: '',
+    starts_at: '',
+    duration_minutes: '',
     status: 'scheduled' as AppointmentStatus,
     notes: '',
   })
@@ -30,13 +29,8 @@ export function NewAppointmentPage() {
     Promise.all([api.clients(token), api.therapists(token)]).then(([c, t]) => {
       setClients(c)
       setTherapists(t)
-      setForm((f) => ({
-        ...f,
-        therapist_id: String(user?.id ?? t[0]?.id ?? ''),
-        client_id: String(c[0]?.id ?? ''),
-      }))
     })
-  }, [token, user?.id])
+  }, [token])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -94,6 +88,7 @@ export function NewAppointmentPage() {
             onChange={(e) => setForm((f) => ({ ...f, therapist_id: e.target.value }))}
             className="field-select mt-1"
           >
+            <option value="">Selecione</option>
             {therapists.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.full_name}
