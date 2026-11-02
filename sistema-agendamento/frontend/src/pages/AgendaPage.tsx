@@ -6,9 +6,32 @@ import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { addDays, formatDayLabel, formatTime, parseApiDateTime, startOfWeek, toApiRangeBoundary } from '../lib/datetime'
 import type { Appointment, User } from '../types'
 
+type AgendaViewMode = 'week' | 'day'
+
+function startOfDay(date: Date): Date {
+  const copy = new Date(date)
+  copy.setHours(0, 0, 0, 0)
+  return copy
+}
+
+function isSameCalendarDay(a: Date, b: Date): boolean {
+  return a.toDateString() === b.toDateString()
+}
+
+function isCurrentWeekStart(weekStart: Date): boolean {
+  return startOfWeek(new Date()).toDateString() === weekStart.toDateString()
+}
+
+const agendaNavBtnClass = (active: boolean) =>
+  `rounded-xl border px-3 py-2.5 text-center text-sm font-medium shadow-sm ${
+    active ? 'border-violet-300 bg-violet-100 text-violet-900' : 'border-zinc-200 bg-white text-zinc-800'
+  }`
+
 export function AgendaPage() {
   const { token, user } = useAuth()
+  const [viewMode, setViewMode] = useState<AgendaViewMode>('week')
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [focusDate, setFocusDate] = useState(() => startOfDay(new Date()))
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
   const [filterTherapistId, setFilterTherapistId] = useState<number | 'all'>('all')
@@ -17,11 +40,17 @@ export function AgendaPage() {
   const [selected, setSelected] = useState<Appointment | null>(null)
 
   const range = useMemo(() => {
+    if (viewMode === 'day') {
+      const from = startOfDay(focusDate)
+      const to = new Date(from)
+      to.setHours(23, 59, 59, 999)
+      return { from: toApiRangeBoundary(from), to: toApiRangeBoundary(to) }
+    }
     const from = weekStart
     const to = addDays(weekStart, 7)
     to.setHours(23, 59, 59, 999)
     return { from: toApiRangeBoundary(from), to: toApiRangeBoundary(to) }
-  }, [weekStart])
+  }, [viewMode, weekStart, focusDate])
 
   const reload = useCallback(() => {
     if (!token) return
@@ -52,7 +81,39 @@ export function AgendaPage() {
     reload()
   }, [reload])
 
-  const days = useMemo(() => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)), [weekStart])
+  const days = useMemo(() => {
+    if (viewMode === 'day') return [startOfDay(focusDate)]
+    return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  }, [viewMode, weekStart, focusDate])
+
+  const showingToday = viewMode === 'day' && isSameCalendarDay(focusDate, new Date())
+  const showingCurrentWeek = viewMode === 'week' && isCurrentWeekStart(weekStart)
+
+  function goPreviousWeek() {
+    if (viewMode === 'day') {
+      setFocusDate((d) => addDays(d, -7))
+      return
+    }
+    setWeekStart((d) => addDays(d, -7))
+  }
+
+  function goNextWeek() {
+    if (viewMode === 'day') {
+      setFocusDate((d) => addDays(d, 7))
+      return
+    }
+    setWeekStart((d) => addDays(d, 7))
+  }
+
+  function goToday() {
+    setFocusDate(startOfDay(new Date()))
+    setViewMode('day')
+  }
+
+  function goCurrentWeek() {
+    setWeekStart(startOfWeek(new Date()))
+    setViewMode('week')
+  }
 
   const byDay = useMemo(() => {
     const map = new Map<string, Appointment[]>()
@@ -83,29 +144,22 @@ export function AgendaPage() {
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">Agenda compartilhada</h2>
-          <p className="mt-1 text-sm text-zinc-600 lg:text-base">Horarios de todas as profissionais</p>
+          <p className="mt-1 text-sm text-zinc-600 lg:text-base">
+            {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horarios de todas as profissionais'}
+          </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-sm lg:px-5"
-            onClick={() => setWeekStart((d) => addDays(d, -7))}
-          >
-            ← Semana anterior
-          </button>
-          <button
-            type="button"
-            className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-sm lg:px-5"
-            onClick={() => setWeekStart(startOfWeek(new Date()))}
-          >
+        <div className="grid w-full grid-cols-2 gap-2 lg:w-80">
+          <button type="button" className={agendaNavBtnClass(showingToday)} onClick={goToday}>
             Hoje
           </button>
-          <button
-            type="button"
-            className="rounded-xl border border-zinc-200 bg-white px-4 py-2 text-sm font-medium shadow-sm lg:px-5"
-            onClick={() => setWeekStart((d) => addDays(d, 7))}
-          >
-            Proxima semana →
+          <button type="button" className={agendaNavBtnClass(showingCurrentWeek)} onClick={goCurrentWeek}>
+            Semana
+          </button>
+          <button type="button" className={agendaNavBtnClass(false)} onClick={goPreviousWeek}>
+            ← Anterior
+          </button>
+          <button type="button" className={agendaNavBtnClass(false)} onClick={goNextWeek}>
+            Proxima →
           </button>
         </div>
       </div>
@@ -147,7 +201,11 @@ export function AgendaPage() {
       {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-7 lg:gap-4">
+      <div
+        className={`grid gap-3 lg:gap-4 ${
+          viewMode === 'day' ? 'grid-cols-1 lg:max-w-xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7'
+        }`}
+      >
         {days.map((day) => {
           const items = byDay.get(day.toDateString()) ?? []
           return (
