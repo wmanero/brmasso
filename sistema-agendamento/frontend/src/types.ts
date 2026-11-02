@@ -50,4 +50,5 @@ export type Appointment = {
   client_phone?: string | null
   therapist_name?: string | null
   therapist_color?: string | null
+  calendar_color?: string | null
 }

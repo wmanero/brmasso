@@ -95,6 +95,7 @@ class Appointment(Base):
         default=AppointmentStatus.scheduled,
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
+    calendar_color: Mapped[str | None] = mapped_column(String(7), nullable=True)
 
     client: Mapped[Client] = relationship(back_populates="appointments")
     therapist: Mapped[User] = relationship(back_populates="appointments")

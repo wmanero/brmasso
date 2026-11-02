@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
+import { AppointmentColorField } from './AppointmentColorField'
 import { WhatsAppConfirmButton } from './WhatsAppConfirmButton'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
 import { normalizeServiceName, ServiceSelect } from './ServiceSelect'
@@ -33,7 +34,22 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
     duration_minutes: String(appointment.duration_minutes),
     status: appointment.status,
     notes: appointment.notes ?? '',
+    calendar_color: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
   })
+
+  useEffect(() => {
+    setForm({
+      client_id: String(appointment.client_id),
+      therapist_id: String(appointment.therapist_id),
+      service_name: appointment.service_name,
+      starts_at: toDatetimeLocalField(appointment.starts_at),
+      duration_minutes: String(appointment.duration_minutes),
+      status: appointment.status,
+      notes: appointment.notes ?? '',
+      calendar_color: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
+    })
+    setEditing(false)
+  }, [appointment.id])
 
   useEffect(() => {
     if (!token) return
@@ -83,6 +99,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
         duration_minutes: Number(form.duration_minutes),
         status: form.status,
         notes: form.notes.trim() || null,
+        calendar_color: form.calendar_color,
       })
       onUpdated(updated)
       setEditing(false)
@@ -102,6 +119,10 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
         role="dialog"
         aria-modal="true"
         className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl lg:max-h-[90dvh] lg:max-w-2xl lg:rounded-2xl"
+        style={{
+          borderTopWidth: 4,
+          borderTopColor: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
+        }}
       >
         <div className="flex items-start justify-between border-b border-zinc-200 px-4 py-4 lg:px-6">
           <div>
@@ -145,9 +166,17 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
               </div>
               <div className="rounded-xl bg-zinc-50 p-4">
                 <p className="text-xs font-medium uppercase text-zinc-500">Profissional</p>
-                <p className="font-medium" style={{ color: appointment.therapist_color ?? undefined }}>
-                  {appointment.therapist_name}
-                </p>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-3 w-3 shrink-0 rounded-full border border-zinc-200"
+                    style={{
+                      backgroundColor:
+                        appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
+                    }}
+                    aria-hidden
+                  />
+                  <p className="font-medium text-zinc-900">{appointment.therapist_name}</p>
+                </div>
               </div>
               {appointment.notes ? (
                 <div className="rounded-xl bg-zinc-50 p-4">
@@ -235,6 +264,11 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                   className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
                 />
               </label>
+              <AppointmentColorField
+                className="sm:col-span-2"
+                value={form.calendar_color}
+                onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
+              />
               <label className="block text-sm">
                 Status
                 <select

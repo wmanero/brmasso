@@ -118,6 +118,14 @@ def find_therapist_conflict(
     return None
 
 
+def resolve_appointment_calendar_color(appointment: Appointment) -> str:
+    if appointment.calendar_color:
+        return appointment.calendar_color
+    if appointment.therapist and appointment.therapist.calendar_color:
+        return appointment.therapist.calendar_color
+    return "#6366f1"
+
+
 def serialize_appointment(appointment: Appointment) -> AppointmentRead:
     return AppointmentRead(
         id=appointment.id,
@@ -132,6 +140,7 @@ def serialize_appointment(appointment: Appointment) -> AppointmentRead:
         client_phone=appointment.client.phone if appointment.client else None,
         therapist_name=appointment.therapist.full_name if appointment.therapist else None,
         therapist_color=appointment.therapist.calendar_color if appointment.therapist else None,
+        calendar_color=resolve_appointment_calendar_color(appointment),
     )
 
 

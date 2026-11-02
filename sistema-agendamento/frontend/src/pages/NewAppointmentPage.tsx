@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
+import { AppointmentColorField } from '../components/AppointmentColorField'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
 import { ServiceSelect } from '../components/ServiceSelect'
 import { datetimeLocalFieldToApi } from '../lib/datetime'
@@ -24,6 +25,7 @@ export function NewAppointmentPage() {
     duration_minutes: '',
     status: 'scheduled' as AppointmentStatus,
     notes: '',
+    calendar_color: '#6366f1',
   })
 
   useEffect(() => {
@@ -48,6 +50,7 @@ export function NewAppointmentPage() {
         duration_minutes: Number(form.duration_minutes),
         status: form.status,
         notes: form.notes.trim() || null,
+        calendar_color: form.calendar_color,
       })
       navigate('/')
     } catch (err) {
@@ -88,7 +91,15 @@ export function NewAppointmentPage() {
           <select
             required
             value={form.therapist_id}
-            onChange={(e) => setForm((f) => ({ ...f, therapist_id: e.target.value }))}
+            onChange={(e) => {
+              const therapistId = e.target.value
+              const therapist = therapists.find((t) => String(t.id) === therapistId)
+              setForm((f) => ({
+                ...f,
+                therapist_id: therapistId,
+                calendar_color: therapist?.calendar_color ?? f.calendar_color,
+              }))
+            }}
             className="field-select mt-1"
           >
             <option value="">Selecione</option>
@@ -139,6 +150,12 @@ export function NewAppointmentPage() {
             className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
           />
         </label>
+
+        <AppointmentColorField
+          className="sm:col-span-2"
+          value={form.calendar_color}
+          onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
+        />
 
         <label className="block text-sm sm:col-span-2">
           Observacoes

@@ -231,7 +231,10 @@ export function AgendaPage() {
                       className={`rounded-xl border border-zinc-100 bg-zinc-50 ${
                         appt.status === 'cancelled' ? 'opacity-60' : ''
                       }`}
-                      style={{ borderLeftWidth: 4, borderLeftColor: appt.therapist_color ?? '#6366f1' }}
+                      style={{
+                        borderLeftWidth: 4,
+                        borderLeftColor: appt.calendar_color ?? appt.therapist_color ?? '#6366f1',
+                      }}
                     >
                       <button
                         type="button"

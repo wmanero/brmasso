@@ -104,7 +104,10 @@ export const api = {
     const qs = search.toString()
     return request<Appointment[]>(`/appointments${qs ? `?${qs}` : ''}`, {}, token)
   },
-  createAppointment(token: string, payload: Omit<Appointment, 'id' | 'client_name' | 'therapist_name' | 'therapist_color'>) {
+  createAppointment(
+    token: string,
+    payload: Omit<Appointment, 'id' | 'client_name' | 'client_phone' | 'therapist_name' | 'therapist_color'>,
+  ) {
     return request<Appointment>('/appointments', { method: 'POST', body: JSON.stringify(payload) }, token)
   },
   appointment(token: string, id: number) {

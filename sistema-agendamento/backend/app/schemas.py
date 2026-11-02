@@ -117,6 +117,7 @@ class AppointmentCreate(BaseModel):
     duration_minutes: int = Field(default=60, ge=15, le=240)
     status: AppointmentStatus = AppointmentStatus.scheduled
     notes: str | None = None
+    calendar_color: str | None = Field(default=None, min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
 
 
 class AppointmentUpdate(BaseModel):
@@ -127,6 +128,7 @@ class AppointmentUpdate(BaseModel):
     duration_minutes: int | None = Field(default=None, ge=15, le=240)
     status: AppointmentStatus | None = None
     notes: str | None = None
+    calendar_color: str | None = Field(default=None, min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
 
 
 class AppointmentRead(BaseModel):
@@ -144,3 +146,4 @@ class AppointmentRead(BaseModel):
     client_phone: str | None = None
     therapist_name: str | None = None
     therapist_color: str | None = None
+    calendar_color: str | None = None

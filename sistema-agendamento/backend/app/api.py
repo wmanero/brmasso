@@ -324,6 +324,8 @@ def create_appointment(
 
     appt_data = payload.model_dump()
     appt_data["starts_at"] = to_clinic_naive(payload.starts_at)
+    if not appt_data.get("calendar_color"):
+        appt_data["calendar_color"] = therapist.calendar_color
     appointment = Appointment(**appt_data)
     db.add(appointment)
     db.commit()
