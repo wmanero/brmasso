@@ -73,6 +73,12 @@ export const api = {
   createClient(token: string, payload: Omit<Client, 'id' | 'created_at'>) {
     return request<Client>('/clients', { method: 'POST', body: JSON.stringify(payload) }, token)
   },
+  updateClient(token: string, id: number, payload: Partial<Omit<Client, 'id' | 'created_at'>>) {
+    return request<Client>(`/clients/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }, token)
+  },
+  clientBirthdays(token: string, month: number) {
+    return request<Client[]>(`/clients/birthdays?month=${month}`, {}, token)
+  },
   client(token: string, id: number) {
     return request<Client>(`/clients/${id}`, {}, token)
   },

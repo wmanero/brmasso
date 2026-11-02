@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -67,6 +67,15 @@ class ClientCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     phone: str = Field(min_length=8, max_length=30)
     email: str | None = None
+    birth_date: date | None = None
+    notes: str | None = None
+
+
+class ClientUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
+    phone: str | None = Field(default=None, min_length=8, max_length=30)
+    email: str | None = None
+    birth_date: date | None = None
     notes: str | None = None
 
 
@@ -77,6 +86,7 @@ class ClientRead(BaseModel):
     full_name: str
     phone: str
     email: str | None
+    birth_date: date | None
     notes: str | None
     created_at: datetime
 

@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import select
+from sqlalchemy import extract, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.datetime_utils import to_clinic_naive
@@ -18,6 +18,7 @@ from app.schemas import (
     ChangePasswordRequest,
     ClientCreate,
     ClientRead,
+    ClientUpdate,
     LoginRequest,
     ServiceCreate,
     ServiceRead,
@@ -166,6 +167,21 @@ def delete_service(
     db.commit()
 
 
+@router.get("/clients/birthdays", response_model=list[ClientRead])
+def list_client_birthdays(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    month: int | None = Query(default=None, ge=1, le=12),
+) -> list[Client]:
+    target_month = month if month is not None else date.today().month
+    stmt = (
+        select(Client)
+        .where(Client.birth_date.isnot(None), extract("month", Client.birth_date) == target_month)
+        .order_by(extract("day", Client.birth_date), Client.full_name)
+    )
+    return list(db.scalars(stmt).all())
+
+
 @router.get("/clients", response_model=list[ClientRead])
 def get_clients(
     db: Session = Depends(get_db),
@@ -196,6 +212,34 @@ def get_client(
     client = db.get(Client, client_id)
     if client is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+    return client
+
+
+@router.patch("/clients/{client_id}", response_model=ClientRead)
+def update_client(
+    client_id: int,
+    payload: ClientUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> Client:
+    client = db.get(Client, client_id)
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+    data = payload.model_dump(exclude_unset=True)
+    if "full_name" in data and data["full_name"] is not None:
+        data["full_name"] = data["full_name"].strip()
+    if "phone" in data and data["phone"] is not None:
+        data["phone"] = data["phone"].strip()
+    if "email" in data:
+        email = data["email"]
+        data["email"] = email.strip() if isinstance(email, str) and email.strip() else None
+    if "notes" in data:
+        notes = data["notes"]
+        data["notes"] = notes.strip() if isinstance(notes, str) and notes.strip() else None
+    for key, value in data.items():
+        setattr(client, key, value)
+    db.commit()
+    db.refresh(client)
     return client
 
 

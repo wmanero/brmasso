@@ -4,6 +4,7 @@ import { MobileBottomNav } from './MobileBottomNav'
 import {
   NavIconAccount,
   NavIconAddAppointment,
+  NavIconBirthdays,
   NavIconCalendar,
   NavIconClients,
   NavIconServices,
@@ -12,6 +13,7 @@ import { useAuth } from '../context/AuthContext'
 
 function mobileBackTarget(pathname: string): { to: string; destination: string } | null {
   if (/^\/clientes\/[^/]+/.test(pathname)) return { to: '/clientes', destination: 'Clientes' }
+  if (pathname === '/aniversariantes') return { to: '/clientes', destination: 'Clientes' }
   if (pathname === '/novo-agendamento') return { to: '/', destination: 'Agenda' }
   return null
 }
@@ -48,6 +50,10 @@ export function AppShell() {
           <NavLink to="/clientes" className={desktopNavClass}>
             <NavIconClients className="h-5 w-5 shrink-0" />
             Clientes
+          </NavLink>
+          <NavLink to="/aniversariantes" className={desktopNavClass}>
+            <NavIconBirthdays className="h-5 w-5 shrink-0" />
+            Aniversarios
           </NavLink>
           <NavLink to="/servicos" className={desktopNavClass}>
             <NavIconServices className="h-5 w-5 shrink-0" />

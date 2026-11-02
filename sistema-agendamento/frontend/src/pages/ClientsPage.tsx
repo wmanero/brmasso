@@ -11,7 +11,7 @@ export function ClientsPage() {
   const [clients, setClients] = useState<Client[]>([])
   const [query, setQuery] = useState('')
   const [showForm, setShowForm] = useState(false)
-  const [form, setForm] = useState({ full_name: '', phone: '', email: '', notes: '' })
+  const [form, setForm] = useState({ full_name: '', phone: '', email: '', birth_date: '', notes: '' })
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
@@ -50,9 +50,10 @@ export function ClientsPage() {
         full_name: form.full_name.trim(),
         phone: form.phone.trim(),
         email: form.email.trim() || null,
+        birth_date: form.birth_date.trim() || null,
         notes: form.notes.trim() || null,
       })
-      setForm({ full_name: '', phone: '', email: '', notes: '' })
+      setForm({ full_name: '', phone: '', email: '', birth_date: '', notes: '' })
       setShowForm(false)
       setMessage('Cliente cadastrado')
       await load()
@@ -67,6 +68,9 @@ export function ClientsPage() {
         <div>
           <h2 className="text-xl font-semibold lg:text-2xl">Clientes</h2>
           <p className="mt-1 text-sm text-zinc-600 lg:text-base">Busque e abra a ficha com anamnese</p>
+          <Link to="/aniversariantes" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900">
+            Ver aniversariantes do mes →
+          </Link>
         </div>
         <button
           type="button"
@@ -128,6 +132,16 @@ export function ClientsPage() {
               }`}
             />
             {emailError ? <span className="mt-1 block text-xs text-red-600">{emailError}</span> : null}
+          </label>
+          <label className="block text-sm">
+            Data de nascimento (opcional)
+            <input
+              type="date"
+              value={form.birth_date}
+              onChange={(e) => setForm((f) => ({ ...f, birth_date: e.target.value }))}
+              className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
+            />
+            <span className="mt-1 block text-xs text-zinc-500">Usada na lista de aniversariantes para promocoes</span>
           </label>
           <label className="block text-sm">
             Observacoes
