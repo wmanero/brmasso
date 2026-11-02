@@ -1,10 +1,14 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { BackLink } from './BackLink'
+import { MobileBottomNav } from './MobileBottomNav'
+import { NavIconAccount, NavIconAddAppointment, NavIconCalendar, NavIconClients } from './NavIcons'
 import { useAuth } from '../context/AuthContext'
 
-const mobileNavClass = ({ isActive }: { isActive: boolean }) =>
-  `flex flex-1 flex-col items-center gap-1 py-2 text-xs font-medium ${
-    isActive ? 'text-violet-700' : 'text-zinc-500'
-  }`
+function mobileBackTarget(pathname: string): { to: string; destination: string } | null {
+  if (/^\/clientes\/[^/]+/.test(pathname)) return { to: '/clientes', destination: 'Clientes' }
+  if (pathname === '/novo-agendamento') return { to: '/', destination: 'Agenda' }
+  return null
+}
 
 const desktopNavClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors ${
@@ -13,6 +17,8 @@ const desktopNavClass = ({ isActive }: { isActive: boolean }) =>
 
 export function AppShell() {
   const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+  const mobileBack = mobileBackTarget(pathname)
 
   return (
     <div className="min-h-dvh bg-zinc-100 lg:flex">
@@ -30,27 +36,19 @@ export function AppShell() {
 
         <nav className="flex flex-1 flex-col gap-1 p-4">
           <NavLink to="/" end className={desktopNavClass}>
-            <span className="text-lg" aria-hidden>
-              📅
-            </span>
+            <NavIconCalendar className="h-5 w-5 shrink-0" />
             Agenda
           </NavLink>
           <NavLink to="/clientes" className={desktopNavClass}>
-            <span className="text-lg" aria-hidden>
-              👤
-            </span>
+            <NavIconClients className="h-5 w-5 shrink-0" />
             Clientes
           </NavLink>
           <NavLink to="/novo-agendamento" className={desktopNavClass}>
-            <span className="text-lg" aria-hidden>
-              ＋
-            </span>
+            <NavIconAddAppointment className="h-5 w-5 shrink-0" />
             Novo agendamento
           </NavLink>
           <NavLink to="/conta" className={desktopNavClass}>
-            <span className="text-lg" aria-hidden>
-              ⚙
-            </span>
+            <NavIconAccount className="h-5 w-5 shrink-0" />
             Minha conta
           </NavLink>
         </nav>
@@ -70,52 +68,49 @@ export function AppShell() {
       <div className="flex min-h-dvh flex-1 flex-col">
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <p className="text-xs uppercase tracking-wide text-zinc-500">Agenda interna</p>
               <h1 className="text-lg font-semibold text-zinc-900">Barbará Rodrigues</h1>
             </div>
             <button
               type="button"
               onClick={logout}
-              className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-700"
+              className="shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 shadow-sm"
             >
               Sair
             </button>
           </div>
           {user ? (
-            <p className="mx-auto mt-1 max-w-lg text-sm text-zinc-600">
+            <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600">
               Logada como <span className="font-medium">{user.full_name}</span>
             </p>
           ) : null}
         </header>
 
-        <main className="flex-1 px-4 py-4 pb-24 lg:px-8 lg:py-8 lg:pb-8">
+        <main className="flex-1 px-4 py-4 pb-28 lg:px-8 lg:py-8 lg:pb-8">
           <div className="mx-auto w-full max-w-lg lg:max-w-7xl">
+            {mobileBack ? (
+              <div className="mb-4 lg:hidden">
+                <BackLink to={mobileBack.to} destination={mobileBack.destination} />
+              </div>
+            ) : null}
             <Outlet />
           </div>
         </main>
 
-        {/* Nav inferior — mobile */}
-        <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-200 bg-white lg:hidden">
-          <div className="mx-auto flex max-w-lg">
-            <NavLink to="/" end className={mobileNavClass}>
-              <span aria-hidden>📅</span>
-              Agenda
-            </NavLink>
-            <NavLink to="/clientes" className={mobileNavClass}>
-              <span aria-hidden>👤</span>
-              Clientes
-            </NavLink>
-          <NavLink to="/novo-agendamento" className={mobileNavClass}>
-            <span aria-hidden>＋</span>
-            Novo
-          </NavLink>
-          <NavLink to="/conta" className={mobileNavClass}>
-            <span aria-hidden>⚙</span>
-            Conta
-          </NavLink>
-        </div>
-      </nav>
+        <MobileBottomNav
+          items={[
+            { to: '/', label: 'Agenda', end: true, icon: <NavIconCalendar className="h-6 w-6" /> },
+            { to: '/clientes', label: 'Clientes', icon: <NavIconClients className="h-6 w-6" /> },
+            {
+              to: '/novo-agendamento',
+              label: 'Novo',
+              accent: true,
+              icon: <NavIconAddAppointment className="h-7 w-7 stroke-[2.25]" />,
+            },
+            { to: '/conta', label: 'Conta', icon: <NavIconAccount className="h-6 w-6" /> },
+          ]}
+        />
       </div>
     </div>
   )
