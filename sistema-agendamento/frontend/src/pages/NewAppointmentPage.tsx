@@ -6,13 +6,15 @@ import { api, ApiError } from '../lib/api'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
 import { ServiceSelect } from '../components/ServiceSelect'
 import { datetimeLocalFieldToApi } from '../lib/datetime'
-import type { AppointmentStatus, Client, User } from '../types'
+import type { AppointmentStatus, Client, Service, User } from '../types'
+import { Link } from 'react-router-dom'
 
 export function NewAppointmentPage() {
   const { token } = useAuth()
   const navigate = useNavigate()
   const [clients, setClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
+  const [services, setServices] = useState<Service[]>([])
   const [error, setError] = useState('')
   const [form, setForm] = useState({
     client_id: '',
@@ -26,9 +28,10 @@ export function NewAppointmentPage() {
 
   useEffect(() => {
     if (!token) return
-    Promise.all([api.clients(token), api.therapists(token)]).then(([c, t]) => {
+    Promise.all([api.clients(token), api.therapists(token), api.services(token)]).then(([c, t, s]) => {
       setClients(c)
       setTherapists(t)
+      setServices(s)
     })
   }, [token])
 
@@ -103,9 +106,15 @@ export function NewAppointmentPage() {
         />
 
         <label className="block text-sm">
-          Servico
+          <span className="flex flex-wrap items-center justify-between gap-2">
+            Servico
+            <Link to="/servicos" className="text-xs font-medium text-violet-700 hover:text-violet-900">
+              Gerenciar servicos
+            </Link>
+          </span>
           <ServiceSelect
             required
+            services={services}
             value={form.service_name}
             onChange={(title, duration) =>
               setForm((f) => ({

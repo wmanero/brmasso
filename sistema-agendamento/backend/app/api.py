@@ -8,7 +8,7 @@ from app.core.datetime_utils import to_clinic_naive
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.db.session import get_db
 from app.deps import get_current_user
-from app.models import Anamnesis, Appointment, AppointmentStatus, Client, User
+from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User
 from app.schemas import (
     AnamnesisCreate,
     AnamnesisRead,
@@ -19,6 +19,9 @@ from app.schemas import (
     ClientCreate,
     ClientRead,
     LoginRequest,
+    ServiceCreate,
+    ServiceRead,
+    ServiceUpdate,
     Token,
     UserProfileUpdate,
     UserRead,
@@ -87,6 +90,80 @@ def list_therapists(
     _: User = Depends(get_current_user),
 ) -> list[User]:
     return list(db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name)).all())
+
+
+@router.get("/services", response_model=list[ServiceRead])
+def list_services(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    include_inactive: bool = Query(default=False),
+) -> list[Service]:
+    stmt = select(Service).order_by(Service.sort_order.asc(), Service.title.asc())
+    if not include_inactive:
+        stmt = stmt.where(Service.is_active.is_(True))
+    return list(db.scalars(stmt).all())
+
+
+@router.post("/services", response_model=ServiceRead, status_code=status.HTTP_201_CREATED)
+def create_service(
+    payload: ServiceCreate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> Service:
+    title = payload.title.strip()
+    existing = db.scalar(select(Service).where(Service.title == title))
+    if existing is not None:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ja existe servico com este nome")
+    service = Service(
+        title=title,
+        category=payload.category.strip(),
+        default_duration_minutes=payload.default_duration_minutes,
+        is_active=payload.is_active,
+        sort_order=payload.sort_order,
+    )
+    db.add(service)
+    db.commit()
+    db.refresh(service)
+    return service
+
+
+@router.patch("/services/{service_id}", response_model=ServiceRead)
+def update_service(
+    service_id: int,
+    payload: ServiceUpdate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> Service:
+    service = db.get(Service, service_id)
+    if service is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Servico nao encontrado")
+    data = payload.model_dump(exclude_unset=True)
+    if "title" in data and data["title"] is not None:
+        title = data["title"].strip()
+        conflict = db.scalar(select(Service).where(Service.title == title, Service.id != service_id))
+        if conflict is not None:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ja existe servico com este nome")
+        data["title"] = title
+    if "category" in data and data["category"] is not None:
+        data["category"] = data["category"].strip()
+    for key, value in data.items():
+        setattr(service, key, value)
+    db.commit()
+    db.refresh(service)
+    return service
+
+
+@router.delete("/services/{service_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_service(
+    service_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> None:
+    service = db.get(Service, service_id)
+    if service is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Servico nao encontrado")
+    service.is_active = False
+    db.commit()
 
 
 @router.get("/clients", response_model=list[ClientRead])

@@ -7,7 +7,7 @@ from app.api import router
 from app.core.config import get_settings
 from app.db.schema_patches import ensure_optional_columns
 from app.db.session import Base, SessionLocal, engine
-from app.services import ensure_seed_users
+from app.services import ensure_seed_services, ensure_seed_users
 
 settings = get_settings()
 
@@ -18,6 +18,7 @@ async def lifespan(_: FastAPI):
     ensure_optional_columns(engine)
     with SessionLocal() as db:
         ensure_seed_users(db)
+        ensure_seed_services(db)
     yield
 
 

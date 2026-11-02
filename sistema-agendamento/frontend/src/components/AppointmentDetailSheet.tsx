@@ -8,7 +8,7 @@ import { WhatsAppConfirmButton } from './WhatsAppConfirmButton'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
 import { normalizeServiceName, ServiceSelect } from './ServiceSelect'
 import { datetimeLocalFieldToApi, formatDateTime, toDatetimeLocalField } from '../lib/datetime'
-import type { Anamnesis, Appointment, AppointmentStatus, Client, User } from '../types'
+import type { Anamnesis, Appointment, AppointmentStatus, Client, Service, User } from '../types'
 
 type Props = {
   appointment: Appointment
@@ -21,13 +21,14 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
   const [editing, setEditing] = useState(false)
   const [clients, setClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
+  const [services, setServices] = useState<Service[]>([])
   const [latestAnamnesis, setLatestAnamnesis] = useState<Anamnesis | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [form, setForm] = useState({
     client_id: String(appointment.client_id),
     therapist_id: String(appointment.therapist_id),
-    service_name: normalizeServiceName(appointment.service_name),
+    service_name: appointment.service_name,
     starts_at: toDatetimeLocalField(appointment.starts_at),
     duration_minutes: String(appointment.duration_minutes),
     status: appointment.status,
@@ -39,13 +40,19 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
     Promise.all([
       api.clients(token),
       api.therapists(token),
+      api.services(token, true),
       api.anamneses(token, appointment.client_id),
-    ]).then(([c, t, anamneses]) => {
+    ]).then(([c, t, s, anamneses]) => {
       setClients(c)
       setTherapists(t)
+      setServices(s)
       setLatestAnamnesis(anamneses[0] ?? null)
+      setForm((f) => ({
+        ...f,
+        service_name: normalizeServiceName(appointment.service_name, s),
+      }))
     })
-  }, [token, appointment.client_id])
+  }, [token, appointment.client_id, appointment.service_name])
 
   async function patchStatus(status: AppointmentStatus) {
     if (!token) return
@@ -203,6 +210,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 <ServiceSelect
                   required
                   allowLegacy
+                  services={services}
                   value={form.service_name}
                   className="field-select mt-1 py-2"
                   onChange={(title, duration) =>

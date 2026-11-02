@@ -6,6 +6,15 @@ export type User = {
   whatsapp_phone: string | null
 }
 
+export type Service = {
+  id: number
+  title: string
+  category: string
+  default_duration_minutes: number
+  is_active: boolean
+  sort_order: number
+}
+
 export type Client = {
   id: number
   full_name: string

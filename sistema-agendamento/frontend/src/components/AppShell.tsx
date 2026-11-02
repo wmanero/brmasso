@@ -1,7 +1,13 @@
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BackLink } from './BackLink'
 import { MobileBottomNav } from './MobileBottomNav'
-import { NavIconAccount, NavIconAddAppointment, NavIconCalendar, NavIconClients } from './NavIcons'
+import {
+  NavIconAccount,
+  NavIconAddAppointment,
+  NavIconCalendar,
+  NavIconClients,
+  NavIconServices,
+} from './NavIcons'
 import { useAuth } from '../context/AuthContext'
 
 function mobileBackTarget(pathname: string): { to: string; destination: string } | null {
@@ -42,6 +48,10 @@ export function AppShell() {
           <NavLink to="/clientes" className={desktopNavClass}>
             <NavIconClients className="h-5 w-5 shrink-0" />
             Clientes
+          </NavLink>
+          <NavLink to="/servicos" className={desktopNavClass}>
+            <NavIconServices className="h-5 w-5 shrink-0" />
+            Servicos
           </NavLink>
           <NavLink to="/novo-agendamento" className={desktopNavClass}>
             <NavIconAddAppointment className="h-5 w-5 shrink-0" />
@@ -102,6 +112,7 @@ export function AppShell() {
           items={[
             { to: '/', label: 'Agenda', end: true, icon: <NavIconCalendar className="h-6 w-6" /> },
             { to: '/clientes', label: 'Clientes', icon: <NavIconClients className="h-6 w-6" /> },
+            { to: '/servicos', label: 'Servicos', icon: <NavIconServices className="h-6 w-6" /> },
             {
               to: '/novo-agendamento',
               label: 'Novo',

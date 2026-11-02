@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.config import get_settings
 from app.core.datetime_utils import coerce_for_compare, to_clinic_naive
 from app.core.security import get_password_hash
-from app.models import Anamnesis, Appointment, AppointmentStatus, Client, User, UserRole
+from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
 from app.schemas import AppointmentRead
 
 
@@ -44,6 +44,39 @@ def ensure_seed_users(db: Session) -> None:
                 hashed_password=get_password_hash(password),
                 role=UserRole.therapist,
                 calendar_color=color,
+            )
+        )
+    db.commit()
+
+
+# Titulos alinhados ao catalogo inicial da landing (services-data.js).
+_SEED_SERVICES: list[tuple[str, str, int, int]] = [
+    ("Massagem Relaxante", "massagens", 50, 10),
+    ("Massagem Terapêutica", "massagens", 50, 20),
+    ("Quick Massage", "massagens", 30, 30),
+    ("Pedras Quentes", "massagens", 50, 40),
+    ("Drenagem Linfática", "terapias", 50, 50),
+    ("Shiatsu", "terapias", 50, 60),
+    ("Liberação Miofascial", "terapias", 50, 70),
+    ("Quiroterapia", "terapias", 50, 80),
+    ("Reflexologia", "relaxamento", 40, 90),
+    ("Bioenergética", "relaxamento", 50, 100),
+    ("SPA dos Pés", "relaxamento", 40, 110),
+]
+
+
+def ensure_seed_services(db: Session) -> None:
+    total = db.scalar(select(func.count()).select_from(Service)) or 0
+    if total > 0:
+        return
+    for title, category, duration, sort_order in _SEED_SERVICES:
+        db.add(
+            Service(
+                title=title,
+                category=category,
+                default_duration_minutes=duration,
+                sort_order=sort_order,
+                is_active=True,
             )
         )
     db.commit()

@@ -1,4 +1,4 @@
-import type { Anamnesis, Appointment, Client, User } from '../types'
+import type { Anamnesis, Appointment, Client, Service, User } from '../types'
 
 const API_PREFIX = import.meta.env.VITE_API_PREFIX ?? '/api/v1'
 
@@ -50,6 +50,22 @@ export const api = {
   },
   therapists(token: string) {
     return request<User[]>('/therapists', {}, token)
+  },
+  services(token: string, includeInactive = false) {
+    const qs = includeInactive ? '?include_inactive=true' : ''
+    return request<Service[]>(`/services${qs}`, {}, token)
+  },
+  createService(
+    token: string,
+    payload: Pick<Service, 'title' | 'category' | 'default_duration_minutes' | 'is_active' | 'sort_order'>,
+  ) {
+    return request<Service>('/services', { method: 'POST', body: JSON.stringify(payload) }, token)
+  },
+  updateService(token: string, id: number, payload: Partial<Omit<Service, 'id'>>) {
+    return request<Service>(`/services/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }, token)
+  },
+  deleteService(token: string, id: number) {
+    return request<void>(`/services/${id}`, { method: 'DELETE' }, token)
   },
   clients(token: string) {
     return request<Client[]>('/clients', {}, token)

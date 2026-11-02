@@ -36,6 +36,33 @@ class UserProfileUpdate(BaseModel):
     whatsapp_phone: str | None = Field(default=None, max_length=30)
 
 
+class ServiceCreate(BaseModel):
+    title: str = Field(min_length=2, max_length=120)
+    category: str = Field(min_length=2, max_length=60)
+    default_duration_minutes: int = Field(default=60, ge=1)
+    is_active: bool = True
+    sort_order: int = Field(default=0, ge=0, le=9999)
+
+
+class ServiceUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=2, max_length=120)
+    category: str | None = Field(default=None, min_length=2, max_length=60)
+    default_duration_minutes: int | None = Field(default=None, ge=1)
+    is_active: bool | None = None
+    sort_order: int | None = Field(default=None, ge=0, le=9999)
+
+
+class ServiceRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    category: str
+    default_duration_minutes: int
+    is_active: bool
+    sort_order: int
+
+
 class ClientCreate(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     phone: str = Field(min_length=8, max_length=30)

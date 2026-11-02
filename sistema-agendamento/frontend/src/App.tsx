@@ -7,6 +7,7 @@ import { ClientsPage } from './pages/ClientsPage'
 import { LoginPage } from './pages/LoginPage'
 import { AccountPage } from './pages/AccountPage'
 import { NewAppointmentPage } from './pages/NewAppointmentPage'
+import { ServicesPage } from './pages/ServicesPage'
 
 function ProtectedRoutes() {
   const { token, loading } = useAuth()
@@ -26,6 +27,7 @@ function ProtectedRoutes() {
         <Route index element={<AgendaPage />} />
         <Route path="clientes" element={<ClientsPage />} />
         <Route path="clientes/:id" element={<ClientDetailPage />} />
+        <Route path="servicos" element={<ServicesPage />} />
         <Route path="novo-agendamento" element={<NewAppointmentPage />} />
         <Route path="conta" element={<AccountPage />} />
       </Route>

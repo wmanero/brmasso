@@ -1,6 +1,8 @@
-import { BR_SERVICE_OPTIONS, findServiceByTitle, servicesGroupedByCategory } from '../data/services'
+import { SERVICE_CATEGORIES } from '../data/services'
+import type { Service } from '../types'
 
 type Props = {
+  services: Service[]
   value: string
   onChange: (title: string, defaultDurationMinutes?: number) => void
   className?: string
@@ -8,9 +10,36 @@ type Props = {
   allowLegacy?: boolean
 }
 
-export function ServiceSelect({ value, onChange, className = 'field-select mt-1', required, allowLegacy }: Props) {
-  const groups = servicesGroupedByCategory()
-  const known = findServiceByTitle(value)
+function findServiceByTitle(services: Service[], title: string): Service | undefined {
+  return services.find((s) => s.title === title)
+}
+
+export function servicesGroupedByCategory(services: Service[]) {
+  const active = services.filter((s) => s.is_active)
+  return SERVICE_CATEGORIES.map((cat) => ({
+    label: cat.label,
+    items: active
+      .filter((s) => s.category === cat.id)
+      .sort((a, b) => a.sort_order - b.sort_order || a.title.localeCompare(b.title, 'pt-BR')),
+  })).filter((group) => group.items.length > 0)
+}
+
+export function normalizeServiceName(stored: string, services: Service[]): string {
+  if (findServiceByTitle(services, stored)) return stored
+  const match = services.find((s) => s.title.toLowerCase() === stored.toLowerCase())
+  return match?.title ?? stored
+}
+
+export function ServiceSelect({
+  services,
+  value,
+  onChange,
+  className = 'field-select mt-1',
+  required,
+  allowLegacy,
+}: Props) {
+  const groups = servicesGroupedByCategory(services)
+  const known = findServiceByTitle(services, value)
 
   return (
     <select
@@ -18,8 +47,8 @@ export function ServiceSelect({ value, onChange, className = 'field-select mt-1'
       value={known ? value : allowLegacy && value ? value : ''}
       onChange={(e) => {
         const title = e.target.value
-        const service = findServiceByTitle(title)
-        onChange(title, service?.defaultDurationMinutes)
+        const service = findServiceByTitle(services, title)
+        onChange(title, service?.default_duration_minutes)
       }}
       className={className}
     >
@@ -36,13 +65,11 @@ export function ServiceSelect({ value, onChange, className = 'field-select mt-1'
           ))}
         </optgroup>
       ))}
+      {groups.length === 0 ? (
+        <option value="" disabled>
+          Nenhum servico cadastrado
+        </option>
+      ) : null}
     </select>
   )
-}
-
-/** Garante valor valido ao abrir formulario de edicao. */
-export function normalizeServiceName(stored: string): string {
-  if (findServiceByTitle(stored)) return stored
-  const match = BR_SERVICE_OPTIONS.find((s) => s.title.toLowerCase() === stored.toLowerCase())
-  return match?.title ?? stored
 }
