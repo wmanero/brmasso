@@ -2,12 +2,13 @@ import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
-import { formatPersonName } from '../lib/formatters'
+import { formatBrazilPhone, formatPersonName } from '../lib/formatters'
 
 export function AccountPage() {
   const { token, user, setUserProfile } = useAuth()
   const [fullName, setFullName] = useState('')
   const [calendarColor, setCalendarColor] = useState('#7c3aed')
+  const [whatsappPhone, setWhatsappPhone] = useState('')
   const [profileMessage, setProfileMessage] = useState('')
   const [profileError, setProfileError] = useState('')
   const [profileSubmitting, setProfileSubmitting] = useState(false)
@@ -23,6 +24,7 @@ export function AccountPage() {
     if (!user) return
     setFullName(user.full_name)
     setCalendarColor(user.calendar_color)
+    setWhatsappPhone(user.whatsapp_phone ?? '')
   }, [user])
 
   async function handleProfileSubmit(event: FormEvent) {
@@ -35,6 +37,7 @@ export function AccountPage() {
       const updated = await api.updateProfile(token, {
         full_name: fullName.trim(),
         calendar_color: calendarColor,
+        whatsapp_phone: whatsappPhone.trim() || null,
       })
       setUserProfile(updated)
       setProfileMessage('Perfil atualizado')
@@ -80,7 +83,9 @@ export function AccountPage() {
         className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6"
       >
         <h3 className="font-semibold text-zinc-900">Meu perfil</h3>
-        <p className="text-sm text-zinc-600">Nome e cor exibidos na agenda compartilhada.</p>
+        <p className="text-sm text-zinc-600">
+          Nome, cor na agenda e WhatsApp para enviar confirmacao aos clientes dos seus atendimentos.
+        </p>
         <label className="block text-sm">
           Nome completo
           <input
@@ -116,6 +121,21 @@ export function AccountPage() {
               aria-hidden
             />
           </div>
+        </label>
+        <label className="block text-sm">
+          WhatsApp profissional
+          <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
+            placeholder="(11) 98765-4321"
+            value={whatsappPhone}
+            onChange={(e) => setWhatsappPhone(formatBrazilPhone(e.target.value))}
+            className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3"
+          />
+          <span className="mt-1 block text-xs text-zinc-500">
+            Aparece na mensagem de confirmacao. O envio abre no WhatsApp logado neste aparelho.
+          </span>
         </label>
         {profileMessage ? <p className="text-sm text-green-700">{profileMessage}</p> : null}
         {profileError ? <p className="text-sm text-red-600">{profileError}</p> : null}

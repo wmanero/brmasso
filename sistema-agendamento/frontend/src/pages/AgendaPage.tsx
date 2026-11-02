@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
+import { WhatsAppConfirmButton } from '../components/WhatsAppConfirmButton'
+import { canSendAppointmentWhatsApp } from '../lib/whatsapp'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
@@ -148,18 +150,21 @@ export function AgendaPage() {
             {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horarios de todas as profissionais'}
           </p>
         </div>
-        <div className="grid w-full grid-cols-2 gap-2 lg:w-80">
+        <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap lg:justify-end lg:gap-2">
           <button type="button" className={agendaNavBtnClass(showingToday)} onClick={goToday}>
             Hoje
           </button>
           <button type="button" className={agendaNavBtnClass(showingCurrentWeek)} onClick={goCurrentWeek}>
-            Semana
+            <span className="lg:hidden">Semana</span>
+            <span className="hidden lg:inline">Semana atual</span>
           </button>
           <button type="button" className={agendaNavBtnClass(false)} onClick={goPreviousWeek}>
-            ← Anterior
+            <span className="lg:hidden">← Anterior</span>
+            <span className="hidden lg:inline">← Semana anterior</span>
           </button>
           <button type="button" className={agendaNavBtnClass(false)} onClick={goNextWeek}>
-            Proxima →
+            <span className="lg:hidden">Proxima →</span>
+            <span className="hidden lg:inline">Proxima semana →</span>
           </button>
         </div>
       </div>
@@ -221,14 +226,17 @@ export function AgendaPage() {
               ) : (
                 <ul className="mt-3 space-y-2 lg:flex-1 lg:overflow-y-auto lg:pr-1">
                   {items.map((appt) => (
-                    <li key={appt.id}>
+                    <li
+                      key={appt.id}
+                      className={`overflow-hidden rounded-xl border border-zinc-100 bg-zinc-50 ${
+                        appt.status === 'cancelled' ? 'opacity-60' : ''
+                      }`}
+                      style={{ borderLeftWidth: 4, borderLeftColor: appt.therapist_color ?? '#6366f1' }}
+                    >
                       <button
                         type="button"
                         onClick={() => setSelected(appt)}
-                        className={`w-full rounded-xl border border-zinc-100 bg-zinc-50 p-3 text-left transition hover:border-violet-200 hover:shadow-sm lg:p-3.5 ${
-                          appt.status === 'cancelled' ? 'opacity-60' : ''
-                        }`}
-                        style={{ borderLeftWidth: 4, borderLeftColor: appt.therapist_color ?? '#6366f1' }}
+                        className="w-full p-3 text-left transition hover:bg-white lg:p-3.5"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <p className="font-medium text-zinc-900">{formatTime(appt.starts_at)}</p>
@@ -240,6 +248,15 @@ export function AgendaPage() {
                         <p className="text-sm text-zinc-600">{appt.service_name}</p>
                         <p className="text-xs text-zinc-500">{appt.therapist_name}</p>
                       </button>
+                      {canSendAppointmentWhatsApp(appt, user?.id) ? (
+                        <div className="border-t border-zinc-100 px-3 pb-3 pt-2">
+                          <WhatsAppConfirmButton
+                            appointment={appt}
+                            loggedInUserId={user?.id}
+                            therapistWhatsappDisplay={user?.whatsapp_phone}
+                          />
+                        </div>
+                      ) : null}
                     </li>
                   ))}
                 </ul>

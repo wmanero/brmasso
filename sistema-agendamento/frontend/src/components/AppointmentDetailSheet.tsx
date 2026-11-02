@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
+import { WhatsAppConfirmButton } from './WhatsAppConfirmButton'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
 import { normalizeServiceName, ServiceSelect } from './ServiceSelect'
 import { datetimeLocalFieldToApi, formatDateTime, toDatetimeLocalField } from '../lib/datetime'
@@ -16,7 +17,7 @@ type Props = {
 }
 
 export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Props) {
-  const { token } = useAuth()
+  const { token, user } = useAuth()
   const [editing, setEditing] = useState(false)
   const [clients, setClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
@@ -128,6 +129,12 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 >
                   Ver ficha e anamnese →
                 </Link>
+                <WhatsAppConfirmButton
+                  appointment={appointment}
+                  loggedInUserId={user?.id}
+                  therapistWhatsappDisplay={user?.whatsapp_phone}
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+                />
               </div>
               <div className="rounded-xl bg-zinc-50 p-4">
                 <p className="text-xs font-medium uppercase text-zinc-500">Profissional</p>

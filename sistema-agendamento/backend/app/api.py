@@ -59,6 +59,8 @@ def update_profile(
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado")
     user.full_name = payload.full_name.strip()
     user.calendar_color = payload.calendar_color
+    wa = payload.whatsapp_phone.strip() if payload.whatsapp_phone else None
+    user.whatsapp_phone = wa or None
     db.commit()
     db.refresh(user)
     return user

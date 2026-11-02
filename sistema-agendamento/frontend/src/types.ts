@@ -3,6 +3,7 @@ export type User = {
   full_name: string
   email: string
   calendar_color: string
+  whatsapp_phone: string | null
 }
 
 export type Client = {
@@ -36,6 +37,7 @@ export type Appointment = {
   status: AppointmentStatus
   notes: string | null
   client_name?: string | null
+  client_phone?: string | null
   therapist_name?: string | null
   therapist_color?: string | null
 }

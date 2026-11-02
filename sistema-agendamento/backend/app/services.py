@@ -96,6 +96,7 @@ def serialize_appointment(appointment: Appointment) -> AppointmentRead:
         status=appointment.status,
         notes=appointment.notes,
         client_name=appointment.client.full_name if appointment.client else None,
+        client_phone=appointment.client.phone if appointment.client else None,
         therapist_name=appointment.therapist.full_name if appointment.therapist else None,
         therapist_color=appointment.therapist.calendar_color if appointment.therapist else None,
     )

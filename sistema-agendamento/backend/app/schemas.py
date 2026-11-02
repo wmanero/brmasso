@@ -27,11 +27,13 @@ class UserRead(BaseModel):
     full_name: str
     email: str
     calendar_color: str
+    whatsapp_phone: str | None = None
 
 
 class UserProfileUpdate(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     calendar_color: str = Field(min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
+    whatsapp_phone: str | None = Field(default=None, max_length=30)
 
 
 class ClientCreate(BaseModel):
@@ -102,5 +104,6 @@ class AppointmentRead(BaseModel):
     status: AppointmentStatus
     notes: str | None
     client_name: str | None = None
+    client_phone: str | None = None
     therapist_name: str | None = None
     therapist_color: str | None = None
