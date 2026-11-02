@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { formatDateTime } from '../lib/datetime'
@@ -49,20 +49,13 @@ export function ClientDetailPage() {
   if (!client) {
     return (
       <div>
-        <Link to="/clientes" className="text-sm font-medium text-violet-700 hover:text-violet-900">
-          ← Voltar
-        </Link>
-        <p className="mt-4 text-sm text-zinc-500">{error || 'Carregando…'}</p>
+        <p className="text-sm text-zinc-500">{error || 'Carregando…'}</p>
       </div>
     )
   }
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <Link to="/clientes" className="inline-block text-sm font-medium text-violet-700 hover:text-violet-900">
-        ← Clientes
-      </Link>
-
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 xl:gap-10">
         <div className="space-y-5">
           <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6">
