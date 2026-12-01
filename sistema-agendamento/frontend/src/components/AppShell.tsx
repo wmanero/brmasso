@@ -1,0 +1,134 @@
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { BackLink } from './BackLink'
+import { MobileBottomNav } from './MobileBottomNav'
+import {
+  NavIconAccount,
+  NavIconAddAppointment,
+  NavIconBirthdays,
+  NavIconCalendar,
+  NavIconClients,
+  NavIconServices,
+} from './NavIcons'
+import { useAuth } from '../context/AuthContext'
+
+function mobileBackTarget(pathname: string): { to: string; destination: string } | null {
+  if (/^\/clientes\/[^/]+/.test(pathname)) return { to: '/clientes', destination: 'Clientes' }
+  if (pathname === '/aniversariantes') return { to: '/clientes', destination: 'Clientes' }
+  if (pathname === '/novo-agendamento') return { to: '/', destination: 'Agenda' }
+  return null
+}
+
+const desktopNavClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+    isActive ? 'bg-violet-100 text-violet-900' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+  }`
+
+export function AppShell() {
+  const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+  const mobileBack = mobileBackTarget(pathname)
+
+  return (
+    <div className="min-h-dvh bg-zinc-100 lg:flex">
+      {/* Sidebar — desktop */}
+      <aside className="hidden lg:flex lg:w-56 lg:shrink-0 lg:flex-col lg:border-r lg:border-zinc-200 lg:bg-white xl:w-60">
+        <div className="border-b border-zinc-200 px-4 py-4">
+          <p className="text-xs font-medium uppercase tracking-wide text-violet-700">Agenda interna</p>
+          <h1 className="mt-1 text-lg font-semibold leading-tight text-zinc-900">Barbará Rodrigues</h1>
+          {user ? (
+            <p className="mt-2 text-sm text-zinc-600">
+              Logada como <span className="font-medium text-zinc-800">{user.full_name}</span>
+            </p>
+          ) : null}
+        </div>
+
+        <nav className="flex flex-1 flex-col gap-0.5 p-3">
+          <NavLink to="/" end className={desktopNavClass}>
+            <NavIconCalendar className="h-5 w-5 shrink-0" />
+            Agenda
+          </NavLink>
+          <NavLink to="/clientes" className={desktopNavClass}>
+            <NavIconClients className="h-5 w-5 shrink-0" />
+            Clientes
+          </NavLink>
+          <NavLink to="/aniversariantes" className={desktopNavClass}>
+            <NavIconBirthdays className="h-5 w-5 shrink-0" />
+            Aniversarios
+          </NavLink>
+          <NavLink to="/servicos" className={desktopNavClass}>
+            <NavIconServices className="h-5 w-5 shrink-0" />
+            Servicos
+          </NavLink>
+          <NavLink to="/novo-agendamento" className={desktopNavClass}>
+            <NavIconAddAppointment className="h-5 w-5 shrink-0" />
+            Novo agendamento
+          </NavLink>
+          <NavLink to="/conta" className={desktopNavClass}>
+            <NavIconAccount className="h-5 w-5 shrink-0" />
+            Minha conta
+          </NavLink>
+        </nav>
+
+        <div className="border-t border-zinc-200 p-3">
+          <button
+            type="button"
+            onClick={logout}
+            className="w-full rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            Sair
+          </button>
+        </div>
+      </aside>
+
+      {/* Conteúdo + header mobile */}
+      <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
+        <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
+          <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-xs uppercase tracking-wide text-zinc-500">Agenda interna</p>
+              <h1 className="text-lg font-semibold text-zinc-900">Barbará Rodrigues</h1>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="shrink-0 rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 shadow-sm"
+            >
+              Sair
+            </button>
+          </div>
+          {user ? (
+            <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600">
+              Logada como <span className="font-medium">{user.full_name}</span>
+            </p>
+          ) : null}
+        </header>
+
+        <main className="flex-1 px-4 py-4 pb-28 lg:px-4 lg:py-6 lg:pb-8 xl:px-5">
+          <div className="mx-auto w-full max-w-lg lg:mx-0 lg:max-w-none">
+            {mobileBack ? (
+              <div className="mb-4 lg:hidden">
+                <BackLink to={mobileBack.to} destination={mobileBack.destination} />
+              </div>
+            ) : null}
+            <Outlet />
+          </div>
+        </main>
+
+        <MobileBottomNav
+          items={[
+            { to: '/', label: 'Agenda', end: true, icon: <NavIconCalendar className="h-6 w-6" /> },
+            { to: '/clientes', label: 'Clientes', icon: <NavIconClients className="h-6 w-6" /> },
+            { to: '/servicos', label: 'Servicos', icon: <NavIconServices className="h-6 w-6" /> },
+            {
+              to: '/novo-agendamento',
+              label: 'Novo',
+              accent: true,
+              icon: <NavIconAddAppointment className="h-7 w-7 stroke-[2.25]" />,
+            },
+            { to: '/conta', label: 'Conta', icon: <NavIconAccount className="h-6 w-6" /> },
+          ]}
+        />
+      </div>
+    </div>
+  )
+}

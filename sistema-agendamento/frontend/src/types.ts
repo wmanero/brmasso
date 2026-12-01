@@ -1,0 +1,54 @@
+export type User = {
+  id: number
+  full_name: string
+  email: string
+  calendar_color: string
+  whatsapp_phone: string | null
+}
+
+export type Service = {
+  id: number
+  title: string
+  category: string
+  default_duration_minutes: number
+  is_active: boolean
+  sort_order: number
+}
+
+export type Client = {
+  id: number
+  full_name: string
+  phone: string
+  email: string | null
+  birth_date: string | null
+  notes: string | null
+  created_at: string
+}
+
+export type Anamnesis = {
+  id: number
+  client_id: number
+  summary: string
+  pain_points: string
+  contraindications: string | null
+  submitted_at: string
+  created_by_user_id: number | null
+}
+
+export type AppointmentStatus = 'scheduled' | 'confirmed' | 'completed' | 'cancelled'
+
+export type Appointment = {
+  id: number
+  client_id: number
+  therapist_id: number
+  service_name: string
+  starts_at: string
+  duration_minutes: number
+  status: AppointmentStatus
+  notes: string | null
+  client_name?: string | null
+  client_phone?: string | null
+  therapist_name?: string | null
+  therapist_color?: string | null
+  calendar_color?: string | null
+}

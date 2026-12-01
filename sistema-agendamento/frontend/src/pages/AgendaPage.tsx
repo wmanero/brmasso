@@ -1,0 +1,277 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
+import { WhatsAppConfirmButton } from '../components/WhatsAppConfirmButton'
+import { canSendAppointmentWhatsApp } from '../lib/whatsapp'
+import { useAuth } from '../context/AuthContext'
+import { api } from '../lib/api'
+import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
+import { addDays, formatDayLabel, formatTime, parseApiDateTime, startOfWeek, toApiRangeBoundary } from '../lib/datetime'
+import type { Appointment, User } from '../types'
+
+type AgendaViewMode = 'week' | 'day'
+
+function startOfDay(date: Date): Date {
+  const copy = new Date(date)
+  copy.setHours(0, 0, 0, 0)
+  return copy
+}
+
+function isSameCalendarDay(a: Date, b: Date): boolean {
+  return a.toDateString() === b.toDateString()
+}
+
+function isCurrentWeekStart(weekStart: Date): boolean {
+  return startOfWeek(new Date()).toDateString() === weekStart.toDateString()
+}
+
+const agendaNavBtnClass = (active: boolean) =>
+  `rounded-xl border px-3 py-2.5 text-center text-sm font-medium shadow-sm ${
+    active ? 'border-violet-300 bg-violet-100 text-violet-900' : 'border-zinc-200 bg-white text-zinc-800'
+  }`
+
+export function AgendaPage() {
+  const { token, user } = useAuth()
+  const [viewMode, setViewMode] = useState<AgendaViewMode>('week')
+  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()))
+  const [focusDate, setFocusDate] = useState(() => startOfDay(new Date()))
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [therapists, setTherapists] = useState<User[]>([])
+  const [filterTherapistId, setFilterTherapistId] = useState<number | 'all'>('all')
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [selected, setSelected] = useState<Appointment | null>(null)
+
+  const range = useMemo(() => {
+    if (viewMode === 'day') {
+      const from = startOfDay(focusDate)
+      const to = new Date(from)
+      to.setHours(23, 59, 59, 999)
+      return { from: toApiRangeBoundary(from), to: toApiRangeBoundary(to) }
+    }
+    const from = weekStart
+    const to = addDays(weekStart, 7)
+    to.setHours(23, 59, 59, 999)
+    return { from: toApiRangeBoundary(from), to: toApiRangeBoundary(to) }
+  }, [viewMode, weekStart, focusDate])
+
+  const reload = useCallback(() => {
+    if (!token) return
+    setLoading(true)
+    setError('')
+    api
+      .appointments(token, {
+        ...range,
+        therapist_id: filterTherapistId === 'all' ? undefined : filterTherapistId,
+      })
+      .then(setAppointments)
+      .catch(() => setError('Nao foi possivel carregar a agenda'))
+      .finally(() => setLoading(false))
+  }, [token, range, filterTherapistId])
+
+  useEffect(() => {
+    if (!token) return
+    let cancelled = false
+    api.therapists(token).then((th) => {
+      if (!cancelled) setTherapists(th)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [token])
+
+  useEffect(() => {
+    reload()
+  }, [reload])
+
+  const days = useMemo(() => {
+    if (viewMode === 'day') return [startOfDay(focusDate)]
+    return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  }, [viewMode, weekStart, focusDate])
+
+  const showingToday = viewMode === 'day' && isSameCalendarDay(focusDate, new Date())
+  const showingCurrentWeek = viewMode === 'week' && isCurrentWeekStart(weekStart)
+
+  function goPreviousWeek() {
+    if (viewMode === 'day') {
+      setFocusDate((d) => addDays(d, -7))
+      return
+    }
+    setWeekStart((d) => addDays(d, -7))
+  }
+
+  function goNextWeek() {
+    if (viewMode === 'day') {
+      setFocusDate((d) => addDays(d, 7))
+      return
+    }
+    setWeekStart((d) => addDays(d, 7))
+  }
+
+  function goToday() {
+    setFocusDate(startOfDay(new Date()))
+    setViewMode('day')
+  }
+
+  function goCurrentWeek() {
+    setWeekStart(startOfWeek(new Date()))
+    setViewMode('week')
+  }
+
+  const byDay = useMemo(() => {
+    const map = new Map<string, Appointment[]>()
+    for (const day of days) {
+      map.set(day.toDateString(), [])
+    }
+    for (const appt of appointments) {
+      const key = parseApiDateTime(appt.starts_at).toDateString()
+      if (!map.has(key)) map.set(key, [])
+      map.get(key)!.push(appt)
+    }
+    for (const list of map.values()) {
+      list.sort((a, b) => a.starts_at.localeCompare(b.starts_at))
+    }
+    return map
+  }, [appointments, days])
+
+  function handleUpdated(appt: Appointment) {
+    setAppointments((list) => list.map((item) => (item.id === appt.id ? appt : item)))
+    reload()
+  }
+
+  return (
+    <div className="space-y-5 lg:space-y-6">
+      {selected ? (
+        <AppointmentDetailSheet appointment={selected} onClose={() => setSelected(null)} onUpdated={handleUpdated} />
+      ) : null}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">Agenda compartilhada</h2>
+          <p className="mt-1 text-sm text-zinc-600 lg:text-base">
+            {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horarios de todas as profissionais'}
+          </p>
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap lg:justify-end lg:gap-2">
+          <button type="button" className={agendaNavBtnClass(showingToday)} onClick={goToday}>
+            Hoje
+          </button>
+          <button type="button" className={agendaNavBtnClass(showingCurrentWeek)} onClick={goCurrentWeek}>
+            <span className="lg:hidden">Semana</span>
+            <span className="hidden lg:inline">Semana atual</span>
+          </button>
+          <button type="button" className={agendaNavBtnClass(false)} onClick={goPreviousWeek}>
+            <span className="lg:hidden">← Anterior</span>
+            <span className="hidden lg:inline">← Semana anterior</span>
+          </button>
+          <button type="button" className={agendaNavBtnClass(false)} onClick={goNextWeek}>
+            <span className="lg:hidden">Proxima →</span>
+            <span className="hidden lg:inline">Proxima semana →</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap gap-2 lg:gap-3">
+        <button
+          type="button"
+          onClick={() => setFilterTherapistId('all')}
+          className={`rounded-full px-3 py-1.5 text-sm ${
+            filterTherapistId === 'all' ? 'bg-zinc-900 text-white' : 'bg-white border border-zinc-200'
+          }`}
+        >
+          Todas
+        </button>
+        {therapists.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setFilterTherapistId(t.id)}
+            className={`rounded-full px-3 py-1.5 text-sm border ${
+              filterTherapistId === t.id ? 'text-white border-transparent' : 'bg-white border-zinc-200'
+            }`}
+            style={filterTherapistId === t.id ? { backgroundColor: t.calendar_color } : undefined}
+          >
+            {t.full_name.split(' ')[0]}
+          </button>
+        ))}
+        {user ? (
+          <button
+            type="button"
+            onClick={() => setFilterTherapistId(user.id)}
+            className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm text-violet-800"
+          >
+            So minha
+          </button>
+        ) : null}
+      </div>
+
+      {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
+      {error ? <p className="text-sm text-red-600">{error}</p> : null}
+
+      <div
+        className={`grid gap-3 lg:gap-4 ${
+          viewMode === 'day' ? 'grid-cols-1 lg:max-w-xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 lg:items-start'
+        }`}
+      >
+        {days.map((day) => {
+          const items = byDay.get(day.toDateString()) ?? []
+          return (
+            <section
+              key={day.toISOString()}
+              className="flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm lg:p-3.5"
+            >
+              <h3 className="border-b border-zinc-100 pb-2 text-sm font-semibold capitalize text-zinc-800 lg:text-base">
+                {formatDayLabel(day)}
+              </h3>
+              {items.length === 0 ? (
+                <p className="mt-3 text-sm text-zinc-400">Sem agendamentos</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {items.map((appt) => (
+                    <li
+                      key={appt.id}
+                      className={`rounded-xl border border-zinc-100 bg-zinc-50 ${
+                        appt.status === 'cancelled' ? 'opacity-60' : ''
+                      }`}
+                      style={{
+                        borderLeftWidth: 4,
+                        borderLeftColor: appt.calendar_color ?? appt.therapist_color ?? '#6366f1',
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setSelected(appt)}
+                        className="w-full min-w-0 p-3 text-left transition hover:bg-white lg:p-3.5"
+                      >
+                        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+                          <p className="font-medium text-zinc-900">{formatTime(appt.starts_at)}</p>
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium leading-tight ${statusBadgeClass(appt.status)}`}
+                          >
+                            {statusLabel(appt.status)}
+                          </span>
+                        </div>
+                        <p className="mt-1.5 break-words text-sm font-medium leading-snug text-zinc-800">
+                          {appt.client_name}
+                        </p>
+                        <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>
+                        <p className="mt-0.5 break-words text-xs leading-snug text-zinc-500">{appt.therapist_name}</p>
+                      </button>
+                      {canSendAppointmentWhatsApp(appt, user?.id) ? (
+                        <div className="border-t border-zinc-100 px-3 pb-3 pt-2">
+                          <WhatsAppConfirmButton
+                            appointment={appt}
+                            loggedInUserId={user?.id}
+                            therapistWhatsappDisplay={user?.whatsapp_phone}
+                          />
+                        </div>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
