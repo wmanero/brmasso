@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Espaço Bárbara Rodrigues | Massoterapia & SPA</title>
+
+    <!-- Meta Tags para Cartão Visual (Pré-visualização) no WhatsApp e Instagram -->
+    <meta property="og:title" content="Espaço Bárbara Rodrigues | Massoterapia & SPA">
+    <meta property="og:description" content="Agende sua sessão, salve nosso contato na agenda ou veja como chegar. Atendimento com horário agendado em Interlagos - SP.">
+    <meta property="og:image" content="https://www.espacobarbararodrigues.com.br/cartao/logo-circulo.png">
+    <meta property="og:url" content="https://www.espacobarbararodrigues.com.br/cartao">
+    <meta property="og:type" content="website">
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Montserrat:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg-dark: #0d0a10;
+            --card-bg: #16111c;
+            --purple-accent: #5b2c6f;
+            --purple-glow: rgba(115, 56, 140, 0.35);
+            --gold: #d4af37;
+            --gold-light: #f3e5ab;
+            --green-spa: #1e3528;
+            --text-main: #f5f5f5;
+            --text-muted: #b8b0c0;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: radial-gradient(circle at top right, #261433, var(--bg-dark) 60%);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .card-container {
+            width: 100%;
+            max-width: 420px;
+            background: var(--card-bg);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            border-radius: 24px;
+            padding: 32px 24px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), 0 0 30px var(--purple-glow);
+            position: relative;
+            overflow: hidden;
+            text-align: center;
+        }
+
+        .card-container::before {
+            content: "";
+            position: absolute;
+            top: -60px;
+            right: -60px;
+            width: 180px;
+            height: 180px;
+            background: radial-gradient(circle, var(--purple-accent) 0%, transparent 70%);
+            opacity: 0.3;
+            pointer-events: none;
+        }
+
+        /* Seletor de Profissional */
+        .profile-switcher {
+            display: flex;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 50px;
+            padding: 4px;
+            margin-bottom: 24px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+        }
+
+        .switch-btn {
+            flex: 1;
+            padding: 8px 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .switch-btn.active {
+            background: linear-gradient(135deg, var(--purple-accent), #3b194a);
+            color: var(--gold-light);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Logo e Cabeçalho */
+        .logo-wrapper {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 16px;
+            border-radius: 50%;
+            padding: 3px;
+            background: linear-gradient(135deg, var(--gold), #7a5c12, var(--gold));
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.6);
+        }
+
+        .logo-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 50%;
+            background: #120b18;
+        }
+
+        .brand-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gold);
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+        }
+
+        .brand-subtitle {
+            font-size: 0.7rem;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .divider {
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.4), transparent);
+            margin: 18px 0;
+        }
+
+        /* Dados do Profissional */
+        .pro-name {
+            font-family: 'Cinzel', serif;
+            font-size: 1.4rem;
+            color: #ffffff;
+            margin-bottom: 4px;
+        }
+
+        .pro-role {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--gold-light);
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .pro-tagline {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+            margin-bottom: 24px;
+        }
+
+        /* Botões Principais */
+        .actions {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+        }
+
+        .btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            padding: 14px 20px;
+            border-radius: 12px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn:active {
+            transform: scale(0.98);
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #25d366, #128c7e);
+            color: #ffffff;
+            box-shadow: 0 6px 20px rgba(37, 211, 102, 0.25);
+        }
+
+        .btn-primary:hover {
+            box-shadow: 0 8px 25px rgba(37, 211, 102, 0.4);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05);
+            color: var(--text-main);
+            border: 1px solid rgba(212, 175, 55, 0.35);
+        }
+
+        .btn-secondary:hover {
+            background: rgba(212, 175, 55, 0.12);
+            transform: translateY(-2px);
+        }
+
+        /* Links Rápidos / Ícones Sociais */
+        .social-row {
+            display: flex;
+            justify-content: center;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        .social-icon {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(212, 175, 55, 0.25);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--gold-light);
+            text-decoration: none;
+            font-size: 1.1rem;
+            transition: all 0.2s ease;
+        }
+
+        .social-icon:hover {
+            background: var(--purple-accent);
+            color: #fff;
+            border-color: var(--gold);
+            transform: translateY(-2px);
+        }
+
+        /* Rodapé */
+        .footer-info {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            line-height: 1.5;
+        }
+
+        .footer-badge {
+            display: inline-block;
+            margin-top: 10px;
+            padding: 4px 12px;
+            background: rgba(30, 53, 40, 0.7);
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            border-radius: 20px;
+            font-size: 0.72rem;
+            color: var(--gold-light);
+        }
+
+        /* Ajustes para Impressão / Gerar PDF */
+        @media print {
+            body {
+                background: var(--bg-dark) !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .profile-switcher {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card-container">
+        <!-- Alternador Welton / Bárbara -->
+        <div class="profile-switcher">
+            <button class="switch-btn active" id="btn-barbara" onclick="setProfile('barbara')">Bárbara Rodrigues</button>
+            <button class="switch-btn" id="btn-welton" onclick="setProfile('welton')">Welton Silva</button>
+        </div>
+
+        <!-- Logotipo Circular -->
+        <div class="logo-wrapper">
+            <img src="logo-circulo.png" alt="Espaço Bárbara Rodrigues" onerror="this.style.display='none'">
+        </div>
+
+        <div class="brand-title">ESPAÇO BÁRBARA RODRIGUES</div>
+        <div class="brand-subtitle">Massoterapia &amp; SPA</div>
+
+        <div class="divider"></div>
+
+        <!-- Identificação do Profissional -->
+        <h1 class="pro-name" id="pro-name">Bárbara Rodrigues</h1>
+        <div class="pro-role">Massoterapeuta</div>
+        <p class="pro-tagline">Especialista em bem-estar e qualidade de vida</p>
+
+        <!-- Botões de Ação -->
+        <div class="actions">
+            <a href="#" id="whatsapp-link" target="_blank" class="btn btn-primary">
+                <i class="fa-brands fa-whatsapp fa-lg"></i>
+                <span>Agendar Sessão</span>
+            </a>
+
+            <button onclick="downloadVCard()" class="btn btn-secondary">
+                <i class="fa-solid fa-address-book"></i>
+                <span>Guardar Contato</span>
+            </button>
+
+            <a href="https://www.google.com/maps/search/?api=1&query=Rua+Acuti,+395+A+-+Cidade+Dutra,+Interlagos+-+SP" target="_blank" class="btn btn-secondary">
+                <i class="fa-solid fa-location-dot"></i>
+                <span>Como Chegar</span>
+            </a>
+        </div>
+
+        <!-- Redes e Contatos Diretos -->
+        <div class="social-row">
+            <a href="https://instagram.com/b.r.massoterapia" target="_blank" class="social-icon" title="Instagram">
+                <i class="fa-brands fa-instagram"></i>
+            </a>
+            <a href="https://www.espacobarbararodrigues.com.br" target="_blank" class="social-icon" title="Site Oficial">
+                <i class="fa-solid fa-globe"></i>
+            </a>
+            <a href="mailto:espacobr.massoterapia@gmail.com" class="social-icon" title="E-mail">
+                <i class="fa-solid fa-envelope"></i>
+            </a>
+        </div>
+
+        <div class="footer-info">
+            Rua Acuti, 395 A - Cidade Dutra, Interlagos - SP<br>
+            <span class="footer-badge"><i class="fa-regular fa-clock"></i> Atendimento com horário agendado</span>
+        </div>
+    </div>
+
+    <script>
+        const profiles = {
+            barbara: {
+                name: "Bárbara Rodrigues",
+                phoneDisplay: "+55 11 99603-3110",
+                phoneClean: "5511996033110",
+                whatsappText: "Olá Bárbara! Vi o seu cartão virtual e gostaria de agendar uma sessão no Espaço Bárbara Rodrigues."
+            },
+            welton: {
+                name: "Welton Silva",
+                phoneDisplay: "+55 11 96415-4009",
+                phoneClean: "5511964154009",
+                whatsappText: "Olá Welton! Vi o seu cartão virtual e gostaria de agendar uma sessão no Espaço Bárbara Rodrigues."
+            }
+        };
+
+        let currentProfile = 'barbara';
+
+        function setProfile(key) {
+            currentProfile = key;
+            const data = profiles[key];
+
+            document.getElementById('btn-barbara').classList.toggle('active', key === 'barbara');
+            document.getElementById('btn-welton').classList.toggle('active', key === 'welton');
+
+            document.getElementById('pro-name').textContent = data.name;
+            const waUrl = `https://wa.me/${data.phoneClean}?text=${encodeURIComponent(data.whatsappText)}`;
+            document.getElementById('whatsapp-link').href = waUrl;
+        }
+
+        function downloadVCard() {
+            const data = profiles[currentProfile];
+            const vcard = [
+                "BEGIN:VCARD",
+                "VERSION:3.0",
+                `N:${data.name};;;`,
+                `FN:${data.name} - Espaço Bárbara Rodrigues`,
+                "ORG:Espaço Bárbara Rodrigues Massoterapia & SPA",
+                "TITLE:Massoterapeuta",
+                `TEL;TYPE=CELL,VOICE:${data.phoneDisplay}`,
+                "EMAIL;TYPE=PREF,INTERNET:espacobr.massoterapia@gmail.com",
+                "URL:https://www.espacobarbararodrigues.com.br",
+                "ADR;TYPE=WORK:;;Rua Acuti, 395 A - Cidade Dutra;São Paulo;SP;;Brasil",
+                "END:VCARD"
+            ].join("\n");
+
+            const blob = new Blob([vcard], { type: "text/vcard;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.setAttribute("download", `${data.name.replace(/\s+/g, '_')}_Massoterapia.vcf`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        // Verifica se a URL tem #welton para abrir direto no perfil do Welton
+        if (window.location.hash === '#welton') {
+            setProfile('welton');
+        } else {
+            setProfile('barbara');
+        }
+    </script>
+</body>
+</html>
