@@ -28,10 +28,10 @@ export function ClientSearchField({ clients, recentClients, value, onChange, req
   )
 
   useEffect(() => {
-    if (selected && !open) {
+    if (value && selected && !open) {
       setQuery(selected.full_name)
     }
-  }, [selected, open])
+  }, [value, selected, open])
 
   const recentIds = useMemo(() => new Set(recentClients.map((c) => c.id)), [recentClients])
   const q = query.trim().toLowerCase()

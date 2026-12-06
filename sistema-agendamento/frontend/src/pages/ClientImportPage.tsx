@@ -22,6 +22,15 @@ export function ClientImportPage() {
     }
   }
 
+  async function downloadExport() {
+    if (!token) return
+    try {
+      await api.downloadClientsExport(token)
+    } catch {
+      setError('Nao foi possivel exportar clientes')
+    }
+  }
+
   async function runImport(dryRun: boolean) {
     if (!token || !file) return
     setLoading(true)
@@ -59,13 +68,22 @@ export function ClientImportPage() {
       <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <h3 className="text-sm font-semibold text-zinc-900">Formato esperado</h3>
-          <button
-            type="button"
-            onClick={() => downloadTemplate()}
-            className="cursor-pointer text-sm font-medium text-violet-700 underline underline-offset-2 decoration-violet-400 hover:text-violet-900 hover:decoration-violet-700"
-          >
-            Baixar modelo CSV
-          </button>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <button
+              type="button"
+              onClick={() => downloadExport()}
+              className="cursor-pointer text-sm font-medium text-violet-700 underline underline-offset-2 decoration-violet-400 hover:text-violet-900 hover:decoration-violet-700"
+            >
+              Exportar clientes (CSV)
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadTemplate()}
+              className="cursor-pointer text-sm font-medium text-violet-700 underline underline-offset-2 decoration-violet-400 hover:text-violet-900 hover:decoration-violet-700"
+            >
+              Baixar modelo CSV
+            </button>
+          </div>
         </div>
         <p className="mt-2 text-sm text-zinc-600">
           Linha 1 = cabecalhos. Colunas obrigatorias:{' '}

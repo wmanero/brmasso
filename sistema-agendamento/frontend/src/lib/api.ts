@@ -19,6 +19,25 @@ export class ApiError extends Error {
   }
 }
 
+async function downloadAuthenticatedFile(token: string, path: string, fallbackFilename: string) {
+  const response = await fetch(`${API_PREFIX}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!response.ok) {
+    throw new ApiError(response.status, 'Nao foi possivel baixar o arquivo')
+  }
+  const blob = await response.blob()
+  const disposition = response.headers.get('Content-Disposition') ?? ''
+  const match = disposition.match(/filename="?([^";]+)"?/)
+  const filename = match?.[1] ?? fallbackFilename
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
 async function request<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const headers = new Headers(init.headers)
   if (init.body && !headers.has('Content-Type')) {
@@ -85,19 +104,10 @@ export const api = {
     return request<Client>('/clients', { method: 'POST', body: JSON.stringify(payload) }, token)
   },
   async downloadClientImportTemplate(token: string) {
-    const response = await fetch(`${API_PREFIX}/clients/import/template`, {
-      headers: { Authorization: `Bearer ${token}` },
-    })
-    if (!response.ok) {
-      throw new ApiError(response.status, 'Nao foi possivel baixar o modelo')
-    }
-    const blob = await response.blob()
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = 'modelo-importacao-clientes.csv'
-    anchor.click()
-    URL.revokeObjectURL(url)
+    await downloadAuthenticatedFile(token, '/clients/import/template', 'modelo-importacao-clientes.csv')
+  },
+  async downloadClientsExport(token: string) {
+    await downloadAuthenticatedFile(token, '/clients/export', `clientes-${new Date().toISOString().slice(0, 10)}.csv`)
   },
   async importClients(token: string, file: File, dryRun: boolean) {
     const form = new FormData()

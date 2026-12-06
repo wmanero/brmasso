@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.datetime_utils import to_clinic_naive
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.db.session import get_db
-from app.client_import import IMPORT_TEMPLATE_CSV, import_clients_from_file
+from app.client_import import IMPORT_TEMPLATE_CSV, clients_export_csv, import_clients_from_file
 from app.deps import get_current_user
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User
 from app.schemas import (
@@ -229,6 +229,20 @@ def download_client_import_template(_: User = Depends(get_current_user)) -> Resp
         content=IMPORT_TEMPLATE_CSV.encode("utf-8-sig"),
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": 'attachment; filename="modelo-importacao-clientes.csv"'},
+    )
+
+
+@router.get("/clients/export")
+def export_clients_csv(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> Response:
+    clients = list(db.scalars(select(Client).order_by(Client.full_name)).all())
+    filename = f"clientes-{date.today().isoformat()}.csv"
+    return Response(
+        content=clients_export_csv(clients).encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

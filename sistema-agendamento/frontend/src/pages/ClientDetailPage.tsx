@@ -128,13 +128,16 @@ export function ClientDetailPage() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-xl font-semibold text-zinc-900 lg:text-2xl">{client.full_name}</h1>
+      <div className="flex flex-col gap-3 rounded-2xl border border-violet-100 bg-violet-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="text-xl font-semibold text-zinc-900 lg:text-2xl">{client.full_name}</h1>
+          <p className="mt-1 text-sm text-zinc-600">Ficha do cliente com anamnese e agendamento</p>
+        </div>
         <Link
           to={`/novo-agendamento?client_id=${client.id}`}
-          className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-medium text-white"
+          className="inline-flex shrink-0 items-center justify-center rounded-xl bg-violet-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-800"
         >
-          Agendar
+          Agendar atendimento
         </Link>
       </div>
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 xl:gap-10">

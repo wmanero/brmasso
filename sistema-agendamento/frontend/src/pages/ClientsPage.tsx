@@ -15,6 +15,7 @@ export function ClientsPage() {
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
+  const [exporting, setExporting] = useState(false)
 
   async function load() {
     if (!token) return
@@ -36,6 +37,19 @@ export function ClientsPage() {
       (phoneQ.length > 0 && phoneDigits(c.phone).includes(phoneQ))
     )
   })
+
+  async function handleExport() {
+    if (!token || exporting) return
+    setExporting(true)
+    setError('')
+    try {
+      await api.downloadClientsExport(token)
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Nao foi possivel exportar clientes')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   async function handleCreate(event: FormEvent) {
     event.preventDefault()
@@ -77,7 +91,15 @@ export function ClientsPage() {
             Ver aniversariantes do mes →
           </Link>
         </div>
-        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:shrink-0 lg:justify-end lg:gap-2">
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:shrink-0 lg:flex-wrap lg:justify-end lg:gap-2">
+          <button
+            type="button"
+            onClick={() => handleExport()}
+            disabled={exporting}
+            className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-center text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60"
+          >
+            {exporting ? 'Exportando…' : 'Exportar CSV'}
+          </button>
           <Link
             to="/clientes/importar"
             className="rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-medium text-violet-800 shadow-sm hover:bg-violet-50"

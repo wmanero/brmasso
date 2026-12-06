@@ -334,3 +334,21 @@ def import_clients_from_file(
         issues=issues,
         preview=preview,
     )
+
+
+def clients_export_csv(clients: list[Client]) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(["nome", "telefone", "email", "data_nascimento", "observacoes"])
+    for client in sorted(clients, key=lambda c: c.full_name.lower()):
+        birth = client.birth_date.strftime("%d/%m/%Y") if client.birth_date else ""
+        writer.writerow(
+            [
+                client.full_name,
+                client.phone,
+                client.email or "",
+                birth,
+                client.notes or "",
+            ]
+        )
+    return buffer.getvalue()
