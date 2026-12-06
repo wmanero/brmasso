@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AppointmentAnamnesisBadges } from '../components/AppointmentAnamnesisBadges'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
@@ -151,6 +152,20 @@ export function AgendaPage() {
           <Link to="/lembretes" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900">
             Lembretes (hoje e amanha) →
           </Link>
+          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+            <span className="inline-flex items-center gap-1.5">
+              <AppointmentAnamnesisBadges
+                appointment={{ client_has_anamnesis: true, client_has_contraindications: false }}
+              />
+              Anamnese
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <AppointmentAnamnesisBadges
+                appointment={{ client_has_anamnesis: true, client_has_contraindications: true }}
+              />
+              Contraindicacao (ultima ficha)
+            </span>
+          </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap lg:justify-end lg:gap-2">
           <button type="button" className={agendaNavBtnClass(showingToday)} onClick={goToday}>
@@ -260,9 +275,12 @@ export function AgendaPage() {
                             ›
                           </span>
                         </div>
-                        <p className="mt-1.5 break-words text-sm font-medium leading-snug text-zinc-800">
-                          {appt.client_name}
-                        </p>
+                        <div className="mt-1.5 flex items-start gap-2">
+                          <p className="min-w-0 flex-1 break-words text-sm font-medium leading-snug text-zinc-800">
+                            {appt.client_name}
+                          </p>
+                          <AppointmentAnamnesisBadges appointment={appt} />
+                        </div>
                         <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>
                         <p className="mt-0.5 break-words text-xs leading-snug text-zinc-500">{appt.therapist_name}</p>
                       </button>

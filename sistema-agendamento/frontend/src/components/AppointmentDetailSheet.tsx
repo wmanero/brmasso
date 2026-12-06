@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
+import { AppointmentAnamnesisBadges } from './AppointmentAnamnesisBadges'
 import { AppointmentColorField } from './AppointmentColorField'
 import { AppointmentWhatsAppActions } from './AppointmentWhatsAppActions'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
@@ -151,7 +152,10 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
             <div className="space-y-4">
               <div className="rounded-xl bg-zinc-50 p-4">
                 <p className="text-xs font-medium uppercase text-zinc-500">Cliente</p>
-                <p className="font-medium text-zinc-900">{appointment.client_name}</p>
+                <div className="flex items-center gap-2">
+                  <p className="font-medium text-zinc-900">{appointment.client_name}</p>
+                  <AppointmentAnamnesisBadges appointment={appointment} />
+                </div>
                 <Link
                   to={`/clientes/${appointment.client_id}`}
                   className="mt-1 inline-block text-sm text-violet-700 hover:underline"

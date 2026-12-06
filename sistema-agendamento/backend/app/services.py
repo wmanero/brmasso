@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from sqlalchemy import func, select
@@ -11,6 +12,12 @@ from app.core.security import get_password_hash
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
 from app.schemas import AppointmentCreate, AppointmentRead, AppointmentSeriesSkip, UserRead
 from app.whatsapp_templates import resolve_whatsapp_templates
+
+
+@dataclass(frozen=True)
+class ClientAnamnesisHints:
+    has_anamnesis: bool
+    has_contraindications: bool
 
 
 def serialize_user_read(user: User, *, include_templates: bool = False) -> UserRead:
@@ -140,7 +147,47 @@ def resolve_appointment_calendar_color(appointment: Appointment) -> str:
     return "#6366f1"
 
 
-def serialize_appointment(appointment: Appointment) -> AppointmentRead:
+def latest_anamnesis_hints_for_clients(db: Session, client_ids: set[int]) -> dict[int, ClientAnamnesisHints]:
+    if not client_ids:
+        return {}
+    rows = db.scalars(
+        select(Anamnesis)
+        .where(Anamnesis.client_id.in_(client_ids))
+        .order_by(Anamnesis.client_id.asc(), Anamnesis.submitted_at.desc())
+    ).all()
+    hints: dict[int, ClientAnamnesisHints] = {}
+    for row in rows:
+        if row.client_id in hints:
+            continue
+        has_contra = bool(row.contraindications and row.contraindications.strip())
+        hints[row.client_id] = ClientAnamnesisHints(has_anamnesis=True, has_contraindications=has_contra)
+    return hints
+
+
+def serialize_appointment_from_db(db: Session, appointment: Appointment) -> AppointmentRead:
+    hints = anamnesis_hints_for_client(db, appointment.client_id)
+    return serialize_appointment(appointment, anamnesis_hints=hints)
+
+
+def anamnesis_hints_for_client(db: Session, client_id: int) -> ClientAnamnesisHints:
+    latest = db.scalar(
+        select(Anamnesis)
+        .where(Anamnesis.client_id == client_id)
+        .order_by(Anamnesis.submitted_at.desc())
+        .limit(1)
+    )
+    if latest is None:
+        return ClientAnamnesisHints(has_anamnesis=False, has_contraindications=False)
+    has_contra = bool(latest.contraindications and latest.contraindications.strip())
+    return ClientAnamnesisHints(has_anamnesis=True, has_contraindications=has_contra)
+
+
+def serialize_appointment(
+    appointment: Appointment,
+    *,
+    anamnesis_hints: ClientAnamnesisHints | None = None,
+) -> AppointmentRead:
+    hints = anamnesis_hints or ClientAnamnesisHints(False, False)
     return AppointmentRead(
         id=appointment.id,
         client_id=appointment.client_id,
@@ -155,6 +202,8 @@ def serialize_appointment(appointment: Appointment) -> AppointmentRead:
         therapist_name=appointment.therapist.full_name if appointment.therapist else None,
         therapist_color=appointment.therapist.calendar_color if appointment.therapist else None,
         calendar_color=resolve_appointment_calendar_color(appointment),
+        client_has_anamnesis=hints.has_anamnesis,
+        client_has_contraindications=hints.has_contraindications,
     )
 
 
@@ -251,4 +300,9 @@ def list_appointments_in_range(
         stmt = stmt.where(Appointment.starts_at <= to_clinic_naive(range_end))
     stmt = stmt.order_by(Appointment.starts_at.asc())
     rows = db.scalars(stmt).unique().all()
-    return [serialize_appointment(row) for row in rows]
+    client_ids = {row.client_id for row in rows}
+    hints_map = latest_anamnesis_hints_for_clients(db, client_ids)
+    empty = ClientAnamnesisHints(False, False)
+    return [
+        serialize_appointment(row, anamnesis_hints=hints_map.get(row.client_id, empty)) for row in rows
+    ]

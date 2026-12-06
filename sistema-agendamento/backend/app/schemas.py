@@ -189,6 +189,8 @@ class AppointmentRead(BaseModel):
     therapist_name: str | None = None
     therapist_color: str | None = None
     calendar_color: str | None = None
+    client_has_anamnesis: bool = False
+    client_has_contraindications: bool = False
 
 
 AppointmentSeriesResult.model_rebuild()

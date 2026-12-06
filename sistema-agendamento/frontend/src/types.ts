@@ -85,6 +85,8 @@ export type Appointment = {
   therapist_name?: string | null
   therapist_color?: string | null
   calendar_color?: string | null
+  client_has_anamnesis?: boolean
+  client_has_contraindications?: boolean
 }
 
 export type AppointmentSeriesSkip = {

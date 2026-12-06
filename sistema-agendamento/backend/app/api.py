@@ -39,11 +39,13 @@ from app.schemas import (
 from app.audit import list_audit_logs, record_audit
 from app.reports import clients_return_list, month_summary
 from app.services import (
+    anamnesis_hints_for_client,
     create_weekly_appointment_series,
     find_therapist_conflict,
     list_appointments_in_range,
     list_recent_clients,
     serialize_appointment,
+    serialize_appointment_from_db,
     serialize_user_read,
 )
 from app.whatsapp_templates import (
@@ -474,7 +476,7 @@ def get_appointment(
     )
     if appointment is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agendamento nao encontrado")
-    return serialize_appointment(appointment)
+    return serialize_appointment_from_db(db, appointment)
 
 
 @router.post("/appointments", response_model=AppointmentRead, status_code=status.HTTP_201_CREATED)
@@ -511,7 +513,7 @@ def create_appointment(
         .options(joinedload(Appointment.client), joinedload(Appointment.therapist))
     )
     assert loaded is not None
-    return serialize_appointment(loaded)
+    return serialize_appointment_from_db(db, loaded)
 
 
 @router.post("/appointments/series", response_model=AppointmentSeriesResult, status_code=status.HTTP_201_CREATED)
@@ -552,8 +554,9 @@ def create_appointment_series(
         },
     )
     db.commit()
+    series_hints = anamnesis_hints_for_client(db, payload.client_id)
     return AppointmentSeriesResult(
-        created=[serialize_appointment(row) for row in created_rows],
+        created=[serialize_appointment(row, anamnesis_hints=series_hints) for row in created_rows],
         skipped=skipped,
     )
 
@@ -602,4 +605,4 @@ def update_appointment(
 
     db.commit()
     db.refresh(appointment)
-    return serialize_appointment(appointment)
+    return serialize_appointment_from_db(db, appointment)
