@@ -149,9 +149,23 @@ export function AgendaPage() {
           <p className="mt-1 text-sm text-zinc-600 lg:text-base">
             {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horários de todas as profissionais'}
           </p>
-          <Link to="/lembretes" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900">
-            Lembretes (hoje e amanhã) →
-          </Link>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <Link
+              to="/novo-agendamento"
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-violet-800"
+            >
+              <span aria-hidden className="text-lg leading-none">
+                +
+              </span>
+              Novo agendamento
+            </Link>
+            <Link
+              to="/lembretes"
+              className="inline-flex items-center justify-center rounded-xl border border-violet-200 bg-violet-50 px-4 py-2.5 text-sm font-medium text-violet-900 hover:bg-violet-100"
+            >
+              Lembretes (hoje e amanhã)
+            </Link>
+          </div>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
             <span className="inline-flex items-center gap-1.5">
               <AppointmentAnamnesisBadges

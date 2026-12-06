@@ -32,6 +32,18 @@ const desktopSubNavClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-violet-50 text-violet-900' : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800'
   }`
 
+/** Destaque no submenu da Agenda: barra à esquerda + texto violeta (sem bloco sólido). */
+const desktopAgendaHighlightSubNavClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center gap-2 border-l-[3px] py-2 pl-10 pr-3 text-sm font-semibold transition-colors ${
+    isActive
+      ? 'border-violet-600 bg-violet-50 text-violet-900'
+      : 'border-violet-400 text-violet-800 hover:border-violet-600 hover:bg-violet-50/80'
+  }`
+
+function isAgendaSectionPath(pathname: string): boolean {
+  return pathname === '/' || pathname === '/lembretes' || pathname === '/novo-agendamento'
+}
+
 export function AppShell() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
@@ -52,13 +64,24 @@ export function AppShell() {
         </div>
 
         <nav className="flex flex-1 flex-col gap-0.5 p-3">
-          <NavLink to="/" end className={desktopNavClass}>
-            <NavIconCalendar className="h-5 w-5 shrink-0" />
-            Agenda
-          </NavLink>
-          <NavLink to="/lembretes" className={desktopSubNavClass}>
-            Lembretes (hoje / amanhã)
-          </NavLink>
+          <div className="flex flex-col gap-1">
+            <NavLink
+              to="/"
+              end
+              className={({ isActive }) =>
+                desktopNavClass({ isActive: isActive || isAgendaSectionPath(pathname) })
+              }
+            >
+              <NavIconCalendar className="h-5 w-5 shrink-0" />
+              Agenda
+            </NavLink>
+            <NavLink to="/novo-agendamento" className={desktopAgendaHighlightSubNavClass}>
+              Novo agendamento
+            </NavLink>
+            <NavLink to="/lembretes" className={desktopSubNavClass}>
+              Lembretes (hoje / amanhã)
+            </NavLink>
+          </div>
           <div className="flex flex-col gap-0.5">
             <NavLink
               to="/clientes"
@@ -88,10 +111,6 @@ export function AppShell() {
           <NavLink to="/relatorios" className={desktopNavClass}>
             <NavIconReports className="h-5 w-5 shrink-0" />
             Relatórios
-          </NavLink>
-          <NavLink to="/novo-agendamento" className={desktopNavClass}>
-            <NavIconAddAppointment className="h-5 w-5 shrink-0" />
-            Novo agendamento
           </NavLink>
           <NavLink to="/conta" className={desktopNavClass}>
             <NavIconAccount className="h-5 w-5 shrink-0" />
@@ -147,14 +166,14 @@ export function AppShell() {
         <MobileBottomNav
           items={[
             { to: '/', label: 'Agenda', end: true, icon: <NavIconCalendar className="h-6 w-6" /> },
-            { to: '/clientes', label: 'Clientes', icon: <NavIconClients className="h-6 w-6" /> },
-            { to: '/servicos', label: 'Serviços', icon: <NavIconServices className="h-6 w-6" /> },
             {
               to: '/novo-agendamento',
               label: 'Novo',
               accent: true,
               icon: <NavIconAddAppointment className="h-7 w-7 stroke-[2.25]" />,
             },
+            { to: '/clientes', label: 'Clientes', icon: <NavIconClients className="h-6 w-6" /> },
+            { to: '/servicos', label: 'Serviços', icon: <NavIconServices className="h-6 w-6" /> },
             { to: '/conta', label: 'Conta', icon: <NavIconAccount className="h-6 w-6" /> },
           ]}
         />
