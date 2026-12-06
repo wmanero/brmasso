@@ -4,11 +4,12 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { AppointmentColorField } from '../components/AppointmentColorField'
+import { ClientAnamnesisBookingAlerts } from '../components/ClientAnamnesisBookingAlerts'
 import { ClientSearchField } from '../components/ClientSearchField'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
 import { ServiceSelect } from '../components/ServiceSelect'
 import { datetimeLocalFieldToApi } from '../lib/datetime'
-import type { AppointmentStatus, Client, Service, User } from '../types'
+import type { AppointmentStatus, Client, ClientAnamnesisHints, Service, User } from '../types'
 
 export function NewAppointmentPage() {
   const { token } = useAuth()
@@ -23,6 +24,8 @@ export function NewAppointmentPage() {
   const [info, setInfo] = useState('')
   const [repeatWeekly, setRepeatWeekly] = useState(false)
   const [weeklyOccurrences, setWeeklyOccurrences] = useState(4)
+  const [clientHints, setClientHints] = useState<ClientAnamnesisHints | null>(null)
+  const [clientHintsLoading, setClientHintsLoading] = useState(false)
   const [form, setForm] = useState({
     client_id: preselectedClientId,
     therapist_id: '',
@@ -56,6 +59,35 @@ export function NewAppointmentPage() {
       })
     })
   }, [token])
+
+  useEffect(() => {
+    if (!token || !form.client_id) {
+      setClientHints(null)
+      setClientHintsLoading(false)
+      return
+    }
+    const clientId = Number(form.client_id)
+    if (!Number.isFinite(clientId)) {
+      setClientHints(null)
+      return
+    }
+    let cancelled = false
+    setClientHintsLoading(true)
+    api
+      .clientAnamnesisHints(token, clientId)
+      .then((hints) => {
+        if (!cancelled) setClientHints(hints)
+      })
+      .catch(() => {
+        if (!cancelled) setClientHints(null)
+      })
+      .finally(() => {
+        if (!cancelled) setClientHintsLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, form.client_id])
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -118,6 +150,16 @@ export function NewAppointmentPage() {
             onChange={(client_id) => setForm((f) => ({ ...f, client_id }))}
           />
         </div>
+
+        {form.client_id ? (
+          <div className="sm:col-span-2">
+            <ClientAnamnesisBookingAlerts
+              clientId={Number(form.client_id)}
+              hints={clientHints}
+              loading={clientHintsLoading}
+            />
+          </div>
+        ) : null}
 
         <label className="block text-sm">
           Profissional

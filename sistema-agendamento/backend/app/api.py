@@ -21,6 +21,7 @@ from app.schemas import (
     AppointmentSeriesResult,
     AppointmentUpdate,
     ChangePasswordRequest,
+    ClientAnamnesisHintsRead,
     ClientCreate,
     ClientImportResult,
     ClientRead,
@@ -394,6 +395,22 @@ def delete_client(
         details={"client_id": client_id, "client_name": client_name},
     )
     db.commit()
+
+
+@router.get("/clients/{client_id}/anamnesis-hints", response_model=ClientAnamnesisHintsRead)
+def get_client_anamnesis_hints(
+    client_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> ClientAnamnesisHintsRead:
+    client = db.get(Client, client_id)
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
+    hints = anamnesis_hints_for_client(db, client_id)
+    return ClientAnamnesisHintsRead(
+        has_anamnesis=hints.has_anamnesis,
+        has_contraindications=hints.has_contraindications,
+    )
 
 
 @router.get("/clients/{client_id}/anamneses", response_model=list[AnamnesisRead])

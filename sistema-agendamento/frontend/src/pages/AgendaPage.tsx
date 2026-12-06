@@ -176,7 +176,7 @@ export function AgendaPage() {
             </span>
             <span className="inline-flex items-center gap-1.5">
               <AppointmentAnamnesisBadges
-                appointment={{ client_has_anamnesis: true, client_has_contraindications: true }}
+                appointment={{ client_has_anamnesis: false, client_has_contraindications: true }}
               />
               Contraindicação (última ficha)
             </span>

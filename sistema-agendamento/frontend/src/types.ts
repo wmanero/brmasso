@@ -62,6 +62,11 @@ export type ClientImportResult = {
   preview: ClientImportRowPreview[]
 }
 
+export type ClientAnamnesisHints = {
+  has_anamnesis: boolean
+  has_contraindications: boolean
+}
+
 export type Anamnesis = {
   id: number
   client_id: number

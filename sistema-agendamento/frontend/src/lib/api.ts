@@ -5,6 +5,7 @@ import type {
   AppointmentSeriesResult,
   AuditLogEntry,
   Client,
+  ClientAnamnesisHints,
   ClientImportResult,
   ClientsReturnListResponse,
   MonthSummary,
@@ -155,6 +156,9 @@ export const api = {
   },
   client(token: string, id: number) {
     return request<Client>(`/clients/${id}`, {}, token)
+  },
+  clientAnamnesisHints(token: string, clientId: number) {
+    return request<ClientAnamnesisHints>(`/clients/${clientId}/anamnesis-hints`, {}, token)
   },
   anamneses(token: string, clientId: number) {
     return request<Anamnesis[]>(`/clients/${clientId}/anamneses`, {}, token)

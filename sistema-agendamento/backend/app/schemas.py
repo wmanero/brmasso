@@ -120,6 +120,11 @@ class ClientImportResult(BaseModel):
     preview: list[ClientImportRowPreview]
 
 
+class ClientAnamnesisHintsRead(BaseModel):
+    has_anamnesis: bool
+    has_contraindications: bool
+
+
 class AnamnesisCreate(BaseModel):
     summary: str = Field(min_length=1)
     pain_points: str = Field(min_length=1)
