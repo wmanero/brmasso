@@ -1,6 +1,8 @@
-import { parseApiDateTime } from './datetime'
 import { phoneDigits } from './formatters'
-import type { Appointment } from '../types'
+import { buildAppointmentWhatsAppMessage } from './whatsappTemplates'
+import type { Appointment, WhatsAppTemplateKind, WhatsAppTemplates } from '../types'
+
+export { buildAppointmentWhatsAppMessage, mergeWhatsAppTemplates } from './whatsappTemplates'
 
 /** Numero no formato wa.me (55 + DDD + numero, so digitos). */
 export function whatsappPhoneDigits(phone: string): string | null {
@@ -16,51 +18,37 @@ export function buildWhatsAppSendUrl(clientPhone: string, message: string): stri
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
 
-function formatAppointmentDateTime(startsAt: string): { date: string; time: string } {
-  const d = parseApiDateTime(startsAt)
-  return {
-    date: d.toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }),
-    time: d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }),
-  }
-}
-
-export function buildAppointmentConfirmationMessage(
-  appointment: Appointment,
-  therapistWhatsappDisplay?: string | null,
-): string {
-  const clientName = appointment.client_name?.trim() || 'cliente'
-  const firstName = clientName.split(/\s+/)[0] || clientName
-  const therapistName = appointment.therapist_name?.trim() || 'nossa equipe'
-  const { date, time } = formatAppointmentDateTime(appointment.starts_at)
-
-  const lines = [
-    `Ola, ${firstName}! Tudo bem?`,
-    '',
-    'Confirmamos seu agendamento no Espaço Bárbara Rodrigues:',
-    '',
-    `Data: ${date}`,
-    `Horario: ${time}`,
-    `Servico: ${appointment.service_name}`,
-    `Duracao: ${appointment.duration_minutes} min`,
-    `Profissional: ${therapistName}`,
-  ]
-
-  if (therapistWhatsappDisplay?.trim()) {
-    lines.push('', `Qualquer duvida, fale comigo no WhatsApp ${therapistWhatsappDisplay.trim()}.`)
-  } else {
-    lines.push('', 'Qualquer duvida, estou a disposicao.')
-  }
-
-  lines.push('', therapistName)
-  return lines.join('\n')
-}
-
 export function canSendAppointmentWhatsApp(
   appointment: Appointment,
   loggedInUserId: number | undefined,
+  options?: { allowAllTherapists?: boolean; templateKind?: WhatsAppTemplateKind },
 ): boolean {
-  if (!loggedInUserId || appointment.therapist_id !== loggedInUserId) return false
-  if (appointment.status === 'cancelled' || appointment.status === 'completed') return false
+  if (!loggedInUserId) return false
+  if (!options?.allowAllTherapists && appointment.therapist_id !== loggedInUserId) return false
+  const kind = options?.templateKind ?? 'confirmation'
+  if (kind === 'cancellation') {
+    if (appointment.status !== 'cancelled') return false
+  } else if (appointment.status === 'cancelled' || appointment.status === 'completed') {
+    return false
+  }
   if (!appointment.client_phone?.trim()) return false
   return whatsappPhoneDigits(appointment.client_phone) !== null
+}
+
+export function appointmentWhatsAppUrl(
+  kind: WhatsAppTemplateKind,
+  appointment: Appointment,
+  templates: WhatsAppTemplates | null | undefined,
+  therapistWhatsappDisplay?: string | null,
+  therapistFullName?: string | null,
+): string | null {
+  if (!appointment.client_phone) return null
+  const message = buildAppointmentWhatsAppMessage(
+    kind,
+    appointment,
+    templates,
+    therapistWhatsappDisplay,
+    therapistFullName,
+  )
+  return buildWhatsAppSendUrl(appointment.client_phone, message)
 }

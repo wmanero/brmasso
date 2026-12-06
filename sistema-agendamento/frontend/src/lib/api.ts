@@ -6,6 +6,7 @@ import type {
   ClientImportResult,
   Service,
   User,
+  WhatsAppTemplates,
 } from '../types'
 
 const API_PREFIX = import.meta.env.VITE_API_PREFIX ?? '/api/v1'
@@ -74,6 +75,13 @@ export const api = {
   },
   updateProfile(token: string, payload: Pick<User, 'full_name' | 'calendar_color' | 'whatsapp_phone'>) {
     return request<User>('/auth/me', { method: 'PATCH', body: JSON.stringify(payload) }, token)
+  },
+  updateWhatsappTemplates(token: string, payload: WhatsAppTemplates) {
+    return request<WhatsAppTemplates>(
+      '/auth/me/whatsapp-templates',
+      { method: 'PATCH', body: JSON.stringify(payload) },
+      token,
+    )
   },
   therapists(token: string) {
     return request<User[]>('/therapists', {}, token)

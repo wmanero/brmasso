@@ -1,8 +1,30 @@
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { formatBrazilPhone, formatPersonName } from '../lib/formatters'
+import {
+  buildAppointmentWhatsAppMessage,
+  DEFAULT_WHATSAPP_TEMPLATES,
+  mergeWhatsAppTemplates,
+  WHATSAPP_TEMPLATE_LABELS,
+  WHATSAPP_TEMPLATE_VARIABLES,
+} from '../lib/whatsappTemplates'
+import type { Appointment, WhatsAppTemplateKind, WhatsAppTemplates } from '../types'
+
+const PREVIEW_APPOINTMENT: Appointment = {
+  id: 0,
+  client_id: 0,
+  therapist_id: 0,
+  service_name: 'Massagem relaxante',
+  starts_at: '2026-06-15T14:30:00',
+  duration_minutes: 60,
+  status: 'scheduled',
+  notes: null,
+  client_name: 'Maria Silva',
+  client_phone: '(11) 98765-4321',
+  therapist_name: 'Profissional',
+}
 
 export function AccountPage() {
   const { token, user, setUserProfile } = useAuth()
@@ -12,6 +34,12 @@ export function AccountPage() {
   const [profileMessage, setProfileMessage] = useState('')
   const [profileError, setProfileError] = useState('')
   const [profileSubmitting, setProfileSubmitting] = useState(false)
+
+  const [templateKind, setTemplateKind] = useState<WhatsAppTemplateKind>('confirmation')
+  const [templates, setTemplates] = useState<WhatsAppTemplates>(DEFAULT_WHATSAPP_TEMPLATES)
+  const [templatesMessage, setTemplatesMessage] = useState('')
+  const [templatesError, setTemplatesError] = useState('')
+  const [templatesSubmitting, setTemplatesSubmitting] = useState(false)
 
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
@@ -25,7 +53,22 @@ export function AccountPage() {
     setFullName(user.full_name)
     setCalendarColor(user.calendar_color)
     setWhatsappPhone(user.whatsapp_phone ?? '')
+    setTemplates(mergeWhatsAppTemplates(user.whatsapp_templates))
   }, [user])
+
+  const previewMessage = useMemo(() => {
+    const appt: Appointment = {
+      ...PREVIEW_APPOINTMENT,
+      therapist_name: fullName.trim() || user?.full_name || PREVIEW_APPOINTMENT.therapist_name,
+    }
+    return buildAppointmentWhatsAppMessage(
+      templateKind,
+      appt,
+      templates,
+      whatsappPhone.trim() || user?.whatsapp_phone,
+      fullName.trim() || user?.full_name,
+    )
+  }, [templateKind, templates, fullName, whatsappPhone, user])
 
   async function handleProfileSubmit(event: FormEvent) {
     event.preventDefault()
@@ -46,6 +89,37 @@ export function AccountPage() {
     } finally {
       setProfileSubmitting(false)
     }
+  }
+
+  async function handleTemplatesSubmit(event: FormEvent) {
+    event.preventDefault()
+    if (!token || !user) return
+    setTemplatesMessage('')
+    setTemplatesError('')
+    setTemplatesSubmitting(true)
+    try {
+      const saved = await api.updateWhatsappTemplates(token, templates)
+      setTemplates(saved)
+      setUserProfile({ ...user, whatsapp_templates: saved })
+      setTemplatesMessage('Mensagens do WhatsApp salvas')
+    } catch (err) {
+      setTemplatesError(err instanceof ApiError ? err.message : 'Nao foi possivel salvar as mensagens')
+    } finally {
+      setTemplatesSubmitting(false)
+    }
+  }
+
+  function insertVariable(key: string) {
+    const token = `{{${key}}}`
+    setTemplates((prev) => ({
+      ...prev,
+      [templateKind]: `${prev[templateKind]}${prev[templateKind].endsWith('\n') || !prev[templateKind] ? '' : ' '}${token}`,
+    }))
+  }
+
+  function resetTemplatesToDefault() {
+    if (!window.confirm('Restaurar os tres modelos para o texto padrao do sistema?')) return
+    setTemplates(DEFAULT_WHATSAPP_TEMPLATES)
   }
 
   async function handlePasswordSubmit(event: FormEvent) {
@@ -72,7 +146,7 @@ export function AccountPage() {
   }
 
   return (
-    <div className="mx-auto max-w-lg space-y-6 lg:max-w-xl">
+    <div className="mx-auto max-w-lg space-y-6 lg:max-w-3xl">
       <div>
         <h2 className="text-xl font-semibold lg:text-2xl">Minha conta</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">E-mail de login: {user?.email}</p>
@@ -146,6 +220,91 @@ export function AccountPage() {
         >
           {profileSubmitting ? 'Salvando…' : 'Salvar perfil'}
         </button>
+      </form>
+
+      <form
+        onSubmit={handleTemplatesSubmit}
+        className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6"
+      >
+        <h3 className="font-semibold text-zinc-900">Mensagens do WhatsApp</h3>
+        <p className="text-sm text-zinc-600">
+          Cada profissional pode personalizar confirmacao, lembrete e cancelamento. Use as variaveis abaixo; a
+          pre-visualizacao usa um agendamento de exemplo.
+        </p>
+
+        <div className="flex flex-wrap gap-2">
+          {(['confirmation', 'reminder', 'cancellation'] as const).map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              onClick={() => setTemplateKind(kind)}
+              className={`rounded-xl px-3 py-2 text-sm font-medium ${
+                templateKind === kind
+                  ? 'bg-violet-100 text-violet-900 ring-1 ring-violet-300'
+                  : 'border border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50'
+              }`}
+            >
+              {WHATSAPP_TEMPLATE_LABELS[kind]}
+            </button>
+          ))}
+        </div>
+
+        <label className="block text-sm">
+          Texto — {WHATSAPP_TEMPLATE_LABELS[templateKind]}
+          <textarea
+            required
+            minLength={10}
+            maxLength={4000}
+            rows={12}
+            value={templates[templateKind]}
+            onChange={(e) => setTemplates((prev) => ({ ...prev, [templateKind]: e.target.value }))}
+            className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3 font-mono text-sm leading-relaxed"
+          />
+        </label>
+
+        <div>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Inserir variavel</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {WHATSAPP_TEMPLATE_VARIABLES.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => insertVariable(key)}
+                title={label}
+                className="rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1.5 font-mono text-xs text-zinc-800 hover:bg-white"
+              >
+                {`{{${key}}}`}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div>
+          <p className="text-sm font-medium text-zinc-800">Pre-visualizacao</p>
+          <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-800">
+            {previewMessage}
+          </pre>
+        </div>
+
+        {templatesMessage ? <p className="text-sm text-green-700">{templatesMessage}</p> : null}
+        {templatesError ? <p className="text-sm text-red-600">{templatesError}</p> : null}
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <button
+            type="submit"
+            disabled={templatesSubmitting}
+            className="rounded-xl bg-emerald-700 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60 sm:min-w-[10rem]"
+          >
+            {templatesSubmitting ? 'Salvando…' : 'Salvar mensagens'}
+          </button>
+          <button
+            type="button"
+            onClick={resetTemplatesToDefault}
+            className="rounded-xl border border-zinc-200 px-5 py-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+          >
+            Restaurar padrao
+          </button>
+        </div>
       </form>
 
       <form

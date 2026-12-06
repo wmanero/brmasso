@@ -1,8 +1,6 @@
+import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
-import { AppointmentQuickActions } from '../components/AppointmentQuickActions'
-import { WhatsAppConfirmButton } from '../components/WhatsAppConfirmButton'
-import { canSendAppointmentWhatsApp } from '../lib/whatsapp'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
@@ -150,6 +148,9 @@ export function AgendaPage() {
           <p className="mt-1 text-sm text-zinc-600 lg:text-base">
             {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horarios de todas as profissionais'}
           </p>
+          <Link to="/lembretes" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900">
+            Lembretes (hoje e amanha) →
+          </Link>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap lg:justify-end lg:gap-2">
           <button type="button" className={agendaNavBtnClass(showingToday)} onClick={goToday}>
@@ -240,14 +241,23 @@ export function AgendaPage() {
                       <button
                         type="button"
                         onClick={() => setSelected(appt)}
-                        className="w-full min-w-0 p-3 text-left transition hover:bg-white lg:p-3.5"
+                        aria-label={`Abrir detalhes: ${appt.client_name}, ${formatTime(appt.starts_at)}`}
+                        className="group w-full min-w-0 p-3 text-left transition hover:bg-white active:bg-white lg:p-3.5"
                       >
-                        <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
-                          <p className="font-medium text-zinc-900">{formatTime(appt.starts_at)}</p>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            <p className="font-medium text-zinc-900">{formatTime(appt.starts_at)}</p>
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium leading-tight ${statusBadgeClass(appt.status)}`}
+                            >
+                              {statusLabel(appt.status)}
+                            </span>
+                          </div>
                           <span
-                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium leading-tight ${statusBadgeClass(appt.status)}`}
+                            className="shrink-0 text-zinc-400 transition group-hover:text-violet-600"
+                            aria-hidden
                           >
-                            {statusLabel(appt.status)}
+                            ›
                           </span>
                         </div>
                         <p className="mt-1.5 break-words text-sm font-medium leading-snug text-zinc-800">
@@ -256,16 +266,6 @@ export function AgendaPage() {
                         <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>
                         <p className="mt-0.5 break-words text-xs leading-snug text-zinc-500">{appt.therapist_name}</p>
                       </button>
-                      <AppointmentQuickActions appointment={appt} onUpdated={handleUpdated} />
-                      {canSendAppointmentWhatsApp(appt, user?.id) ? (
-                        <div className="border-t border-zinc-100 px-3 pb-3 pt-2">
-                          <WhatsAppConfirmButton
-                            appointment={appt}
-                            loggedInUserId={user?.id}
-                            therapistWhatsappDisplay={user?.whatsapp_phone}
-                          />
-                        </div>
-                      ) : null}
                     </li>
                   ))}
                 </ul>

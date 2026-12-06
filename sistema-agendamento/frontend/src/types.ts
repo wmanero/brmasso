@@ -1,9 +1,18 @@
+export type WhatsAppTemplateKind = 'confirmation' | 'reminder' | 'cancellation'
+
+export type WhatsAppTemplates = {
+  confirmation: string
+  reminder: string
+  cancellation: string
+}
+
 export type User = {
   id: number
   full_name: string
   email: string
   calendar_color: string
   whatsapp_phone: string | null
+  whatsapp_templates?: WhatsAppTemplates | null
 }
 
 export type Service = {

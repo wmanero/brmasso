@@ -9,7 +9,21 @@ from app.core.config import get_settings
 from app.core.datetime_utils import coerce_for_compare, to_clinic_naive
 from app.core.security import get_password_hash
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
-from app.schemas import AppointmentCreate, AppointmentRead, AppointmentSeriesSkip
+from app.schemas import AppointmentCreate, AppointmentRead, AppointmentSeriesSkip, UserRead
+from app.whatsapp_templates import resolve_whatsapp_templates
+
+
+def serialize_user_read(user: User, *, include_templates: bool = False) -> UserRead:
+    return UserRead(
+        id=user.id,
+        full_name=user.full_name,
+        email=user.email,
+        calendar_color=user.calendar_color,
+        whatsapp_phone=user.whatsapp_phone,
+        whatsapp_templates=resolve_whatsapp_templates(user.whatsapp_templates)
+        if include_templates
+        else None,
+    )
 
 
 def ensure_seed_users(db: Session) -> None:

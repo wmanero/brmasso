@@ -1,35 +1,60 @@
 import type { MouseEvent } from 'react'
-import {
-  buildAppointmentConfirmationMessage,
-  buildWhatsAppSendUrl,
-  canSendAppointmentWhatsApp,
-} from '../lib/whatsapp'
-import type { Appointment } from '../types'
+import { appointmentWhatsAppUrl, canSendAppointmentWhatsApp } from '../lib/whatsapp'
+import { WHATSAPP_TEMPLATE_LABELS } from '../lib/whatsappTemplates'
+import type { Appointment, WhatsAppTemplateKind, WhatsAppTemplates } from '../types'
 
 type Props = {
   appointment: Appointment
   loggedInUserId?: number
   therapistWhatsappDisplay?: string | null
+  therapistFullName?: string | null
+  whatsappTemplates?: WhatsAppTemplates | null
+  templateKind?: WhatsAppTemplateKind
+  label?: string
   className?: string
   compact?: boolean
   onClick?: (event: MouseEvent) => void
+  allowAllTherapists?: boolean
 }
 
 export function WhatsAppConfirmButton({
   appointment,
   loggedInUserId,
   therapistWhatsappDisplay,
+  therapistFullName,
+  whatsappTemplates,
+  templateKind = 'confirmation',
+  label,
   className = '',
   compact = false,
   onClick,
+  allowAllTherapists = false,
 }: Props) {
-  if (!canSendAppointmentWhatsApp(appointment, loggedInUserId)) return null
+  if (!canSendAppointmentWhatsApp(appointment, loggedInUserId, { allowAllTherapists, templateKind })) {
+    return null
+  }
 
-  const url = buildWhatsAppSendUrl(
-    appointment.client_phone!,
-    buildAppointmentConfirmationMessage(appointment, therapistWhatsappDisplay),
+  const url = appointmentWhatsAppUrl(
+    templateKind,
+    appointment,
+    whatsappTemplates,
+    therapistWhatsappDisplay,
+    therapistFullName ?? appointment.therapist_name,
   )
   if (!url) return null
+
+  const defaultLabel =
+    templateKind === 'confirmation'
+      ? compact
+        ? 'WhatsApp'
+        : 'Confirmar no WhatsApp'
+      : templateKind === 'reminder'
+        ? compact
+          ? 'Lembrete'
+          : 'Enviar lembrete'
+        : compact
+          ? 'Cancelamento'
+          : 'Avisar cancelamento'
 
   return (
     <a
@@ -37,6 +62,7 @@ export function WhatsAppConfirmButton({
       target="_blank"
       rel="noopener noreferrer"
       onClick={onClick}
+      title={WHATSAPP_TEMPLATE_LABELS[templateKind]}
       className={
         className ||
         `inline-flex items-center justify-center gap-1.5 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-sm hover:bg-emerald-700 ${
@@ -45,7 +71,7 @@ export function WhatsAppConfirmButton({
       }
     >
       <WhatsAppIcon className={compact ? 'h-3.5 w-3.5' : 'h-4 w-4'} />
-      {compact ? 'WhatsApp' : 'Confirmar no WhatsApp'}
+      {label ?? defaultLabel}
     </a>
   )
 }

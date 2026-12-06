@@ -12,6 +12,9 @@ def ensure_optional_columns(engine: Engine) -> None:
         if "whatsapp_phone" not in cols:
             with engine.begin() as conn:
                 conn.execute(text("ALTER TABLE users ADD COLUMN whatsapp_phone VARCHAR(30)"))
+        if "whatsapp_templates" not in cols:
+            with engine.begin() as conn:
+                conn.execute(text("ALTER TABLE users ADD COLUMN whatsapp_templates TEXT"))
 
     if "clients" in tables:
         client_cols = {c["name"] for c in insp.get_columns("clients")}

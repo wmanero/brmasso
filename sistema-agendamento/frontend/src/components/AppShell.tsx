@@ -16,6 +16,7 @@ function mobileBackTarget(pathname: string): { to: string; destination: string }
   if (/^\/clientes\/[^/]+/.test(pathname)) return { to: '/clientes', destination: 'Clientes' }
   if (pathname === '/aniversariantes') return { to: '/clientes', destination: 'Clientes' }
   if (pathname === '/novo-agendamento') return { to: '/', destination: 'Agenda' }
+  if (pathname === '/lembretes') return { to: '/', destination: 'Agenda' }
   return null
 }
 
@@ -52,6 +53,9 @@ export function AppShell() {
           <NavLink to="/" end className={desktopNavClass}>
             <NavIconCalendar className="h-5 w-5 shrink-0" />
             Agenda
+          </NavLink>
+          <NavLink to="/lembretes" className={desktopSubNavClass}>
+            Lembretes (hoje / amanha)
           </NavLink>
           <div className="flex flex-col gap-0.5">
             <NavLink

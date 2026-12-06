@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { AppointmentColorField } from './AppointmentColorField'
-import { WhatsAppConfirmButton } from './WhatsAppConfirmButton'
+import { AppointmentWhatsAppActions } from './AppointmentWhatsAppActions'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
 import { normalizeServiceName, ServiceSelect } from './ServiceSelect'
 import { datetimeLocalFieldToApi, formatDateTime, toDatetimeLocalField } from '../lib/datetime'
@@ -113,14 +113,16 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
 
   const isFinal = appointment.status === 'cancelled' || appointment.status === 'completed'
 
+  const footerActionBtn =
+    'min-w-0 flex-1 rounded-xl px-2 py-2.5 text-center text-xs font-medium leading-snug disabled:opacity-50 lg:flex-none lg:px-4 lg:text-sm lg:leading-normal'
+
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-0 lg:items-center lg:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:items-center lg:p-4">
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-2xl bg-white shadow-xl lg:max-h-[90dvh] lg:max-w-2xl lg:rounded-2xl"
+        className="flex max-h-[min(90dvh,calc(100dvh-2.5rem))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border-t-4 bg-white shadow-xl lg:max-h-[90dvh] lg:max-w-2xl"
         style={{
-          borderTopWidth: 4,
           borderTopColor: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
         }}
       >
@@ -157,11 +159,12 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 >
                   Ver ficha e anamnese →
                 </Link>
-                <WhatsAppConfirmButton
+                <AppointmentWhatsAppActions
                   appointment={appointment}
                   loggedInUserId={user?.id}
                   therapistWhatsappDisplay={user?.whatsapp_phone}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
+                  therapistFullName={user?.full_name}
+                  whatsappTemplates={user?.whatsapp_templates}
                 />
               </div>
               <div className="rounded-xl bg-zinc-50 p-4">
@@ -302,77 +305,80 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
           >
             Fechar detalhe
           </button>
-          <div className="flex flex-wrap gap-2">
-          {!editing ? (
-            <>
-              {!isFinal ? (
-                <>
+          <div className="flex flex-nowrap gap-2 lg:flex-wrap">
+            {!editing ? (
+              <>
+                {!isFinal ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => setEditing(true)}
+                      className={`${footerActionBtn} border border-zinc-200`}
+                    >
+                      Editar
+                    </button>
+                    {appointment.status === 'scheduled' ? (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => patchStatus('confirmed')}
+                        className={`${footerActionBtn} border border-emerald-200 bg-emerald-50 text-emerald-800`}
+                      >
+                        Confirmar
+                      </button>
+                    ) : null}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => patchStatus('completed')}
+                      className={`${footerActionBtn} bg-emerald-700 text-white`}
+                    >
+                      <span className="lg:hidden">Realizado</span>
+                      <span className="hidden lg:inline">Marcar realizado</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => patchStatus('cancelled')}
+                      className={`${footerActionBtn} bg-red-600 text-white`}
+                    >
+                      Cancelar
+                    </button>
+                  </>
+                ) : (
                   <button
                     type="button"
                     disabled={busy}
                     onClick={() => setEditing(true)}
-                    className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium"
+                    className={`${footerActionBtn} border border-zinc-200 lg:flex-none`}
                   >
-                    Editar
+                    <span className="lg:hidden">Editar</span>
+                    <span className="hidden lg:inline">Reabrir / editar</span>
                   </button>
-                  {appointment.status === 'scheduled' ? (
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => patchStatus('confirmed')}
-                      className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800"
-                    >
-                      Confirmar
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => patchStatus('completed')}
-                    className="rounded-xl bg-emerald-700 px-4 py-2.5 text-sm font-medium text-white"
-                  >
-                    Marcar realizado
-                  </button>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => patchStatus('cancelled')}
-                    className="rounded-xl bg-red-600 px-4 py-2.5 text-sm font-medium text-white"
-                  >
-                    Cancelar
-                  </button>
-                </>
-              ) : (
+                )}
+              </>
+            ) : (
+              <>
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setEditing(true)}
-                  className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium"
+                  onClick={() => setEditing(false)}
+                  className={`${footerActionBtn} border border-zinc-200`}
                 >
-                  Reabrir / editar
+                  Voltar
                 </button>
-              )}
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => setEditing(false)}
-                className="rounded-xl border border-zinc-200 px-4 py-2.5 text-sm font-medium"
-              >
-                Voltar
-              </button>
-              <button
-                type="submit"
-                form="edit-appointment-form"
-                disabled={busy}
-                className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white"
-              >
-                Salvar alteracoes
-              </button>
-            </>
-          )}
+                <button
+                  type="submit"
+                  form="edit-appointment-form"
+                  disabled={busy}
+                  className={`${footerActionBtn} bg-violet-700 font-semibold text-white`}
+                >
+                  <span className="lg:hidden">Salvar</span>
+                  <span className="hidden lg:inline">Salvar alteracoes</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

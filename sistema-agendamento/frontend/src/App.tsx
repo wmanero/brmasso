@@ -8,6 +8,7 @@ import { ClientImportPage } from './pages/ClientImportPage'
 import { ClientsPage } from './pages/ClientsPage'
 import { LoginPage } from './pages/LoginPage'
 import { AccountPage } from './pages/AccountPage'
+import { RemindersPage } from './pages/RemindersPage'
 import { NewAppointmentPage } from './pages/NewAppointmentPage'
 import { ServicesPage } from './pages/ServicesPage'
 
@@ -27,6 +28,7 @@ function ProtectedRoutes() {
     <Routes>
       <Route element={<AppShell />}>
         <Route index element={<AgendaPage />} />
+        <Route path="lembretes" element={<RemindersPage />} />
         <Route path="clientes" element={<ClientsPage />} />
         <Route path="clientes/importar" element={<ClientImportPage />} />
         <Route path="aniversariantes" element={<BirthdaysPage />} />

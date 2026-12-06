@@ -38,6 +38,13 @@ from app.services import (
     list_appointments_in_range,
     list_recent_clients,
     serialize_appointment,
+    serialize_user_read,
+)
+from app.whatsapp_templates import (
+    WhatsAppTemplates,
+    WhatsAppTemplatesUpdate,
+    dump_whatsapp_templates,
+    resolve_whatsapp_templates,
 )
 
 router = APIRouter()
@@ -59,8 +66,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)) -> Token:
 
 
 @router.get("/auth/me", response_model=UserRead)
-def me(current_user: User = Depends(get_current_user)) -> User:
-    return current_user
+def me(current_user: User = Depends(get_current_user)) -> UserRead:
+    return serialize_user_read(current_user, include_templates=True)
 
 
 @router.patch("/auth/me", response_model=UserRead)
@@ -68,7 +75,7 @@ def update_profile(
     payload: UserProfileUpdate,
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
-) -> User:
+) -> UserRead:
     user = db.get(User, current_user.id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado")
@@ -78,7 +85,27 @@ def update_profile(
     user.whatsapp_phone = wa or None
     db.commit()
     db.refresh(user)
-    return user
+    return serialize_user_read(user, include_templates=True)
+
+
+@router.get("/auth/me/whatsapp-templates", response_model=WhatsAppTemplates)
+def get_whatsapp_templates(current_user: User = Depends(get_current_user)) -> WhatsAppTemplates:
+    return resolve_whatsapp_templates(current_user.whatsapp_templates)
+
+
+@router.patch("/auth/me/whatsapp-templates", response_model=WhatsAppTemplates)
+def update_whatsapp_templates(
+    payload: WhatsAppTemplatesUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> WhatsAppTemplates:
+    user = db.get(User, current_user.id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado")
+    user.whatsapp_templates = dump_whatsapp_templates(WhatsAppTemplates(**payload.model_dump()))
+    db.commit()
+    db.refresh(user)
+    return resolve_whatsapp_templates(user.whatsapp_templates)
 
 
 @router.post("/auth/change-password", status_code=status.HTTP_204_NO_CONTENT)
@@ -100,8 +127,9 @@ def change_password(
 def list_therapists(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
-) -> list[User]:
-    return list(db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name)).all())
+) -> list[UserRead]:
+    rows = list(db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name)).all())
+    return [serialize_user_read(row, include_templates=False) for row in rows]
 
 
 @router.get("/services", response_model=list[ServiceRead])

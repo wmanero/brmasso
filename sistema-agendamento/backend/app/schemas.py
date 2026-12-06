@@ -4,6 +4,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.models import AppointmentStatus
+from app.whatsapp_templates import WhatsAppTemplates
 
 
 class Token(BaseModel):
@@ -29,6 +30,7 @@ class UserRead(BaseModel):
     email: str
     calendar_color: str
     whatsapp_phone: str | None = None
+    whatsapp_templates: WhatsAppTemplates | None = None
 
 
 class UserProfileUpdate(BaseModel):
