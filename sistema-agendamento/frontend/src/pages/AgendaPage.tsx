@@ -275,13 +275,14 @@ export function AgendaPage() {
                         className="group w-full min-w-0 p-3 text-left transition hover:bg-white active:bg-white lg:p-3.5"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                             <p className="font-medium text-zinc-900">{formatTime(appt.starts_at)}</p>
                             <span
                               className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-medium leading-tight ${statusBadgeClass(appt.status)}`}
                             >
                               {statusLabel(appt.status)}
                             </span>
+                            <AppointmentAnamnesisBadges appointment={appt} />
                           </div>
                           <span
                             className="shrink-0 text-zinc-400 transition group-hover:text-violet-600"
@@ -290,12 +291,7 @@ export function AgendaPage() {
                             ›
                           </span>
                         </div>
-                        <div className="mt-1.5 flex items-start gap-2">
-                          <p className="min-w-0 flex-1 break-words text-sm font-medium leading-snug text-zinc-800">
-                            {appt.client_name}
-                          </p>
-                          <AppointmentAnamnesisBadges appointment={appt} />
-                        </div>
+                        <p className="mt-1.5 text-sm font-medium leading-snug text-zinc-800">{appt.client_name}</p>
                         <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>
                         <p className="mt-0.5 break-words text-xs leading-snug text-zinc-500">{appt.therapist_name}</p>
                       </button>

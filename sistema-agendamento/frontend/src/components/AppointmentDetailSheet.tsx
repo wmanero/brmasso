@@ -152,11 +152,11 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
           {!editing ? (
             <div className="space-y-4">
               <div className="rounded-xl bg-zinc-50 p-4">
-                <p className="text-xs font-medium uppercase text-zinc-500">Cliente</p>
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-zinc-900">{appointment.client_name}</p>
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-medium uppercase text-zinc-500">Cliente</p>
                   <AppointmentAnamnesisBadges appointment={appointment} />
                 </div>
+                <p className="mt-0.5 font-medium text-zinc-900">{appointment.client_name}</p>
                 <Link
                   to={`/clientes/${appointment.client_id}`}
                   className="mt-1 inline-block text-sm text-violet-700 hover:underline"
