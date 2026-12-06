@@ -11,6 +11,7 @@ from app.db.session import Base
 
 class UserRole(str, Enum):
     therapist = "therapist"
+    ti = "ti"
     admin = "admin"
 
 

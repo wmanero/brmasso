@@ -11,6 +11,7 @@ import {
   NavIconServices,
 } from './NavIcons'
 import { useAuth } from '../context/AuthContext'
+import { isStaffAdmin } from '../lib/roles'
 
 function mobileBackTarget(pathname: string): { to: string; destination: string } | null {
   if (pathname === '/clientes/importar') return { to: '/clientes', destination: 'Clientes' }
@@ -60,6 +61,11 @@ export function AppShell() {
           {user ? (
             <p className="mt-2 text-sm text-zinc-600">
               Logada como <span className="font-medium text-zinc-800">{user.full_name}</span>
+              {isStaffAdmin(user) ? (
+                <span className="ml-1.5 rounded-md bg-zinc-200 px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-zinc-700">
+                  TI
+                </span>
+              ) : null}
             </p>
           ) : null}
         </div>
@@ -149,6 +155,11 @@ export function AppShell() {
           {user ? (
             <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600">
               Logada como <span className="font-medium">{user.full_name}</span>
+              {isStaffAdmin(user) ? (
+                <span className="ml-1.5 rounded-md bg-zinc-200 px-1.5 py-0.5 text-xs font-semibold uppercase text-zinc-700">
+                  TI
+                </span>
+              ) : null}
             </p>
           ) : null}
         </header>

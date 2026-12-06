@@ -25,6 +25,7 @@ def serialize_user_read(user: User, *, include_templates: bool = False) -> UserR
         id=user.id,
         full_name=user.full_name,
         email=user.email,
+        role=user.role,
         calendar_color=user.calendar_color,
         whatsapp_phone=user.whatsapp_phone,
         whatsapp_templates=resolve_whatsapp_templates(user.whatsapp_templates)

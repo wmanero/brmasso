@@ -6,6 +6,7 @@ import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { addDays, formatDayLabel, formatTime, parseApiDateTime, toApiRangeBoundary } from '../lib/datetime'
 import { canSendAppointmentWhatsApp } from '../lib/whatsapp'
+import { canAccessAllAppointments } from '../lib/roles'
 import type { Appointment, WhatsAppTemplates } from '../types'
 
 function startOfDay(date: Date): Date {
@@ -32,14 +33,19 @@ function ReminderRow({
   userWhatsapp,
   userName,
   templates,
+  staffView,
 }: {
   appointment: Appointment
   userId: number
   userWhatsapp?: string | null
   userName?: string | null
   templates?: WhatsAppTemplates | null
+  staffView?: boolean
 }) {
-  const canRemind = canSendAppointmentWhatsApp(appointment, userId, { templateKind: 'reminder' })
+  const canRemind = canSendAppointmentWhatsApp(appointment, userId, {
+    templateKind: 'reminder',
+    allowAllTherapists: staffView,
+  })
 
   return (
     <li className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm">
@@ -60,8 +66,9 @@ function ReminderRow({
           templateKind="reminder"
           loggedInUserId={userId}
           therapistWhatsappDisplay={userWhatsapp}
-          therapistFullName={userName}
-          whatsappTemplates={templates}
+          therapistFullName={staffView ? appointment.therapist_name : userName}
+          whatsappTemplates={staffView ? null : templates}
+          allowAllTherapists={staffView}
           className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-700"
         />
       ) : (
@@ -82,6 +89,7 @@ function DaySection({
   userWhatsapp,
   userName,
   templates,
+  staffView,
 }: {
   title: string
   appointments: Appointment[]
@@ -89,6 +97,7 @@ function DaySection({
   userWhatsapp?: string | null
   userName?: string | null
   templates?: WhatsAppTemplates | null
+  staffView?: boolean
 }) {
   if (appointments.length === 0) {
     return (
@@ -113,6 +122,7 @@ function DaySection({
             userWhatsapp={userWhatsapp}
             userName={userName}
             templates={templates}
+            staffView={staffView}
           />
         ))}
       </ul>
@@ -136,8 +146,11 @@ export function RemindersPage() {
     if (!token || !user) return
     setLoading(true)
     setError('')
+    const params = canAccessAllAppointments(user)
+      ? range
+      : { ...range, therapist_id: user.id }
     api
-      .appointments(token, { ...range, therapist_id: user.id })
+      .appointments(token, params)
       .then((rows) => {
         const filtered = rows
           .filter((a) => REMINDER_STATUSES.has(a.status))
@@ -176,7 +189,8 @@ export function RemindersPage() {
         </Link>
         <h2 className="mt-2 text-xl font-semibold lg:mt-0 lg:text-2xl">Lembretes no WhatsApp</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-          Atendimentos <strong>agendados</strong> ou <strong>confirmados</strong> para hoje e amanhã — apenas os seus.
+          Atendimentos <strong>agendados</strong> ou <strong>confirmados</strong> para hoje e amanhã
+          {user && canAccessAllAppointments(user) ? ' — de todas as profissionais' : ' — apenas os seus'}.
           Toque em &quot;Enviar lembrete&quot; para abrir o WhatsApp com a mensagem personalizada.
         </p>
       </div>
@@ -193,6 +207,7 @@ export function RemindersPage() {
             userWhatsapp={user.whatsapp_phone}
             userName={user.full_name}
             templates={user.whatsapp_templates}
+            staffView={canAccessAllAppointments(user)}
           />
           <DaySection
             title={`Amanha (${tomorrowLabel})`}
@@ -201,6 +216,7 @@ export function RemindersPage() {
             userWhatsapp={user.whatsapp_phone}
             userName={user.full_name}
             templates={user.whatsapp_templates}
+            staffView={canAccessAllAppointments(user)}
           />
         </div>
       ) : null}

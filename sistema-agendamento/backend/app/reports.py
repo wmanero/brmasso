@@ -6,7 +6,7 @@ from datetime import date, datetime, timedelta
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
-from app.models import Appointment, AppointmentStatus, Client
+from app.models import Appointment, AppointmentStatus, Client, UserRole
 
 
 def month_range(year: int, month: int) -> tuple[datetime, datetime]:
@@ -34,6 +34,8 @@ def month_summary(db: Session, *, year: int, month: int) -> dict:
 
     for appt in rows:
         totals[appt.status.value] += 1
+        if appt.therapist is not None and appt.therapist.role != UserRole.therapist:
+            continue
         tid = appt.therapist_id
         if tid not in by_therapist:
             by_therapist[tid] = {

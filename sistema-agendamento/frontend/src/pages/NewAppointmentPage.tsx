@@ -46,6 +46,14 @@ export function NewAppointmentPage() {
       setRecentClients(recent)
       setTherapists(t)
       setServices(s)
+      setForm((f) => {
+        if (f.therapist_id || t.length === 0) return f
+        return {
+          ...f,
+          therapist_id: String(t[0]!.id),
+          calendar_color: t[0]!.calendar_color ?? f.calendar_color,
+        }
+      })
     })
   }, [token])
 

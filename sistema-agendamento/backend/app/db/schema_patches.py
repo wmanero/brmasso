@@ -2,8 +2,31 @@ from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 
+def _ensure_postgres_user_role_ti(engine: Engine) -> None:
+    if engine.dialect.name != "postgresql":
+        return
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                """
+                DO $$
+                BEGIN
+                    IF NOT EXISTS (
+                        SELECT 1 FROM pg_enum e
+                        JOIN pg_type t ON e.enumtypid = t.oid
+                        WHERE t.typname = 'userrole' AND e.enumlabel = 'ti'
+                    ) THEN
+                        ALTER TYPE userrole ADD VALUE 'ti';
+                    END IF;
+                END $$;
+                """
+            )
+        )
+
+
 def ensure_optional_columns(engine: Engine) -> None:
     """Adiciona colunas novas em bancos ja existentes (create_all nao altera tabelas)."""
+    _ensure_postgres_user_role_ti(engine)
     insp = inspect(engine)
     tables = set(insp.get_table_names())
 

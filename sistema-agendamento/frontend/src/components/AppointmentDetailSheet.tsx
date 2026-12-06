@@ -10,6 +10,7 @@ import { AppointmentWhatsAppActions } from './AppointmentWhatsAppActions'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
 import { normalizeServiceName, ServiceSelect } from './ServiceSelect'
 import { datetimeLocalFieldToApi, formatDateTime, toDatetimeLocalField } from '../lib/datetime'
+import { canAccessAllAppointments } from '../lib/roles'
 import type { Anamnesis, Appointment, AppointmentStatus, Client, Service, User } from '../types'
 
 type Props = {
@@ -166,9 +167,18 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 <AppointmentWhatsAppActions
                   appointment={appointment}
                   loggedInUserId={user?.id}
-                  therapistWhatsappDisplay={user?.whatsapp_phone}
-                  therapistFullName={user?.full_name}
-                  whatsappTemplates={user?.whatsapp_templates}
+                  therapistWhatsappDisplay={
+                    canAccessAllAppointments(user) ? null : user?.whatsapp_phone
+                  }
+                  therapistFullName={
+                    canAccessAllAppointments(user)
+                      ? appointment.therapist_name
+                      : user?.full_name
+                  }
+                  whatsappTemplates={
+                    canAccessAllAppointments(user) ? null : user?.whatsapp_templates
+                  }
+                  allowAllTherapists={canAccessAllAppointments(user)}
                 />
               </div>
               <div className="rounded-xl bg-zinc-50 p-4">

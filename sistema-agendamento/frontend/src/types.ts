@@ -6,10 +6,13 @@ export type WhatsAppTemplates = {
   cancellation: string
 }
 
+export type UserRole = 'therapist' | 'ti' | 'admin'
+
 export type User = {
   id: number
   full_name: string
   email: string
+  role: UserRole
   calendar_color: string
   whatsapp_phone: string | null
   whatsapp_templates?: WhatsAppTemplates | null

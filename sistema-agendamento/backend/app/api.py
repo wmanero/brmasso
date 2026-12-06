@@ -10,7 +10,8 @@ from app.core.security import create_access_token, get_password_hash, verify_pas
 from app.db.session import get_db
 from app.client_import import IMPORT_TEMPLATE_CSV, clients_export_csv, import_clients_from_file
 from app.deps import get_current_user
-from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User
+from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
+from app.roles import get_clinical_professional
 from app.schemas import (
     AnamnesisCreate,
     AnamnesisRead,
@@ -136,7 +137,13 @@ def list_therapists(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> list[UserRead]:
-    rows = list(db.scalars(select(User).where(User.is_active.is_(True)).order_by(User.full_name)).all())
+    rows = list(
+        db.scalars(
+            select(User)
+            .where(User.is_active.is_(True), User.role == UserRole.therapist)
+            .order_by(User.full_name)
+        ).all()
+    )
     return [serialize_user_read(row, include_templates=False) for row in rows]
 
 
@@ -488,9 +495,7 @@ def create_appointment(
     client = db.get(Client, payload.client_id)
     if client is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
-    therapist = db.get(User, payload.therapist_id)
-    if therapist is None or not therapist.is_active:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional não encontrado")
+    therapist = get_clinical_professional(db, payload.therapist_id)
 
     conflict = find_therapist_conflict(db, payload.therapist_id, payload.starts_at, payload.duration_minutes)
     if conflict is not None:
@@ -525,9 +530,7 @@ def create_appointment_series(
     client = db.get(Client, payload.client_id)
     if client is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
-    therapist = db.get(User, payload.therapist_id)
-    if therapist is None or not therapist.is_active:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional não encontrado")
+    therapist = get_clinical_professional(db, payload.therapist_id)
 
     base = AppointmentCreate(**payload.model_dump(exclude={"weekly_occurrences"}))
     created_rows, skipped = create_weekly_appointment_series(
@@ -579,10 +582,8 @@ def update_appointment(
     data = payload.model_dump(exclude_unset=True)
     if "client_id" in data and db.get(Client, data["client_id"]) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
-    if "therapist_id" in data:
-        therapist = db.get(User, data["therapist_id"])
-        if therapist is None or not therapist.is_active:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional não encontrado")
+    if "therapist_id" in data and data["therapist_id"] is not None:
+        get_clinical_professional(db, data["therapist_id"])
 
     if "starts_at" in data and data["starts_at"] is not None:
         data["starts_at"] = to_clinic_naive(data["starts_at"])

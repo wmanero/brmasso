@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { addDays, formatDayLabel, formatTime, parseApiDateTime, startOfWeek, toApiRangeBoundary } from '../lib/datetime'
+import { isClinicalProfessional } from '../lib/roles'
 import type { Appointment, User } from '../types'
 
 type AgendaViewMode = 'week' | 'day'
@@ -223,7 +224,7 @@ export function AgendaPage() {
             {t.full_name.split(' ')[0]}
           </button>
         ))}
-        {user ? (
+        {user && isClinicalProfessional(user) ? (
           <button
             type="button"
             onClick={() => setFilterTherapistId(user.id)}
