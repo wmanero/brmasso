@@ -157,6 +157,32 @@ Remover blocos do domínio da agenda em `~/brmasso/infra/nginx/default.conf` e `
 
 ---
 
+## Backup automático do Postgres (agendamento)
+
+Script: `scripts/backup-postgres.sh` — faz `pg_dump` no container `br-agendamento-postgres` **sem** derrubar o banco (cadastros seguem normais durante o dump).
+
+**Retenção:** mantém só os **14 backups** `.sql.gz` mais recentes em `sistema-agendamento/backups/`; os mais antigos são apagados automaticamente.
+
+Teste manual (na VM):
+
+```bash
+~/brmasso/sistema-agendamento/scripts/backup-postgres.sh
+ls -lh ~/brmasso/sistema-agendamento/backups/
+```
+
+Cron diário às **02:00** (horário da VM, usuário `ubuntu`):
+
+```bash
+# br-agendamento postgres backup (retem 14 dumps em sistema-agendamento/backups/)
+0 2 * * * /home/ubuntu/brmasso/sistema-agendamento/scripts/backup-postgres.sh >> /home/ubuntu/brmasso/sistema-agendamento/backups/cron.log 2>&1
+```
+
+Se `crontab` não existir: `sudo apt install -y cron && sudo systemctl enable --now cron`.
+
+Log do agendamento: `backups/cron.log`. Restore (com cuidado, em janela de manutenção): ver `infra/DEPLOY_OCI.md` seção restore — mesmo formato `gunzip | psql`.
+
+---
+
 ## Checklist rápido
 
 - [ ] `git pull` em `~/brmasso` (não só cópia manual de arquivos)
@@ -164,3 +190,4 @@ Remover blocos do domínio da agenda em `~/brmasso/infra/nginx/default.conf` e `
 - [ ] Deploy rotina: `--build backend frontend` (Postgres intocado)
 - [ ] Nunca `down -v` em produção
 - [ ] `curl …/api/v1/health` OK e login no app testado após mudanças grandes
+- [ ] Backup diário ativo (`crontab -l` com `backup-postgres.sh`)
