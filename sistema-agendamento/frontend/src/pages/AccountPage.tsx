@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
+import { isStaffAdmin } from '../lib/roles'
 import { formatBrazilPhone, formatPersonName } from '../lib/formatters'
 import {
   buildAppointmentWhatsAppMessage,
@@ -151,9 +152,16 @@ export function AccountPage() {
       <div>
         <h2 className="text-xl font-semibold lg:text-2xl">Minha conta</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">E-mail de login: {user?.email}</p>
-        <Link to="/relatorios" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900 lg:hidden">
-          Relatórios e auditoria →
-        </Link>
+        <div className="mt-2 flex flex-col gap-1 text-sm lg:flex-row lg:gap-4">
+          <Link to="/relatorios" className="font-medium text-violet-700 hover:text-violet-900">
+            Relatórios e auditoria →
+          </Link>
+          {user && isStaffAdmin(user) ? (
+            <Link to="/usuarios" className="font-medium text-violet-700 hover:text-violet-900">
+              Usuários do sistema →
+            </Link>
+          ) : null}
+        </div>
       </div>
 
       <form

@@ -11,6 +11,7 @@ import type {
   MonthSummary,
   Service,
   User,
+  UserAdmin,
   WhatsAppTemplates,
 } from '../types'
 
@@ -92,6 +93,34 @@ export const api = {
   },
   therapists(token: string) {
     return request<User[]>('/therapists', {}, token)
+  },
+  listUsers(token: string) {
+    return request<UserAdmin[]>('/users', {}, token)
+  },
+  createUser(
+    token: string,
+    payload: {
+      full_name: string
+      email: string
+      password: string
+      role: User['role']
+      calendar_color: string
+    },
+  ) {
+    return request<UserAdmin>('/users', { method: 'POST', body: JSON.stringify(payload) }, token)
+  },
+  updateUser(
+    token: string,
+    userId: number,
+    payload: {
+      full_name?: string
+      role?: User['role']
+      is_active?: boolean
+      calendar_color?: string
+      new_password?: string
+    },
+  ) {
+    return request<UserAdmin>(`/users/${userId}`, { method: 'PATCH', body: JSON.stringify(payload) }, token)
   },
   services(token: string, includeInactive = false) {
     const qs = includeInactive ? '?include_inactive=true' : ''

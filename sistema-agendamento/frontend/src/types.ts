@@ -8,6 +8,15 @@ export type WhatsAppTemplates = {
 
 export type UserRole = 'therapist' | 'ti' | 'admin'
 
+export type UserAdmin = {
+  id: number
+  full_name: string
+  email: string
+  role: UserRole
+  is_active: boolean
+  calendar_color: string
+}
+
 export type User = {
   id: number
   full_name: string

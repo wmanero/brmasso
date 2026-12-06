@@ -9,7 +9,7 @@ from app.core.datetime_utils import to_clinic_naive
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.db.session import get_db
 from app.client_import import IMPORT_TEMPLATE_CSV, clients_export_csv, import_clients_from_file
-from app.deps import get_current_user
+from app.deps import get_current_user, require_staff_admin
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
 from app.roles import get_clinical_professional
 from app.schemas import (
@@ -33,6 +33,9 @@ from app.schemas import (
     Token,
     UserProfileUpdate,
     UserRead,
+    UserAdminCreate,
+    UserAdminRead,
+    UserAdminUpdate,
     AuditLogRead,
     ClientsReturnListResponse,
     MonthSummary,
@@ -146,6 +149,65 @@ def list_therapists(
         ).all()
     )
     return [serialize_user_read(row, include_templates=False) for row in rows]
+
+
+@router.get("/users", response_model=list[UserAdminRead])
+def list_users_admin(
+    db: Session = Depends(get_db),
+    _: User = Depends(require_staff_admin),
+) -> list[User]:
+    return list(db.scalars(select(User).order_by(User.full_name)).all())
+
+
+@router.post("/users", response_model=UserAdminRead, status_code=status.HTTP_201_CREATED)
+def create_user_admin(
+    payload: UserAdminCreate,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_staff_admin),
+) -> User:
+    email = payload.email.strip().lower()
+    if db.scalar(select(User).where(User.email == email)) is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="E-mail já cadastrado")
+    user = User(
+        full_name=payload.full_name.strip(),
+        email=email,
+        hashed_password=get_password_hash(payload.password),
+        role=payload.role,
+        calendar_color=payload.calendar_color,
+        is_active=True,
+    )
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+@router.patch("/users/{user_id}", response_model=UserAdminRead)
+def update_user_admin(
+    user_id: int,
+    payload: UserAdminUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_staff_admin),
+) -> User:
+    user = db.get(User, user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuário não encontrado")
+    data = payload.model_dump(exclude_unset=True)
+    new_password = data.pop("new_password", None)
+    if data.get("is_active") is False and user.id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Não é possível desativar a própria conta",
+        )
+    if new_password is not None:
+        user.hashed_password = get_password_hash(new_password)
+    if "full_name" in data and data["full_name"] is not None:
+        data["full_name"] = data["full_name"].strip()
+    for key, value in data.items():
+        setattr(user, key, value)
+    db.commit()
+    db.refresh(user)
+    return user
 
 
 @router.get("/services", response_model=list[ServiceRead])

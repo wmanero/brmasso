@@ -34,6 +34,33 @@ class UserRead(BaseModel):
     whatsapp_templates: WhatsAppTemplates | None = None
 
 
+class UserAdminRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    full_name: str
+    email: str
+    role: UserRole
+    is_active: bool
+    calendar_color: str
+
+
+class UserAdminCreate(BaseModel):
+    full_name: str = Field(min_length=2, max_length=120)
+    email: str = Field(min_length=3, max_length=255)
+    password: str = Field(min_length=4, max_length=128)
+    role: UserRole = UserRole.therapist
+    calendar_color: str = Field(default="#6366f1", min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
+class UserAdminUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=120)
+    role: UserRole | None = None
+    is_active: bool | None = None
+    calendar_color: str | None = Field(default=None, min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
+    new_password: str | None = Field(default=None, min_length=4, max_length=128)
+
+
 class UserProfileUpdate(BaseModel):
     full_name: str = Field(min_length=2, max_length=120)
     calendar_color: str = Field(min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")

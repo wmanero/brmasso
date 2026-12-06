@@ -13,6 +13,7 @@ import { ReportsPage } from './pages/ReportsPage'
 import { ReportMonthAppointmentsPage } from './pages/ReportMonthAppointmentsPage'
 import { NewAppointmentPage } from './pages/NewAppointmentPage'
 import { ServicesPage } from './pages/ServicesPage'
+import { UsersPage } from './pages/UsersPage'
 
 function ProtectedRoutes() {
   const { token, loading } = useAuth()
@@ -38,6 +39,7 @@ function ProtectedRoutes() {
         <Route path="servicos" element={<ServicesPage />} />
         <Route path="novo-agendamento" element={<NewAppointmentPage />} />
         <Route path="conta" element={<AccountPage />} />
+        <Route path="usuarios" element={<UsersPage />} />
         <Route path="relatorios" element={<ReportsPage />} />
         <Route path="relatorios/agendamentos" element={<ReportMonthAppointmentsPage />} />
       </Route>

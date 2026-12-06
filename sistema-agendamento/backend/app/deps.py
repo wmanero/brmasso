@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.security import decode_access_token
 from app.db.session import get_db
 from app.models import User
+from app.roles import is_staff_admin
 
 bearer_scheme = HTTPBearer(auto_error=False)
 
@@ -23,3 +24,9 @@ def get_current_user(
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário inativo ou inexistente")
     return user
+
+
+def require_staff_admin(current_user: User = Depends(get_current_user)) -> User:
+    if not is_staff_admin(current_user):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Acesso restrito à equipe de suporte")
+    return current_user

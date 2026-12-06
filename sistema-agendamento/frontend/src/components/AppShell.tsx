@@ -21,6 +21,7 @@ function mobileBackTarget(pathname: string): { to: string; destination: string }
   if (pathname === '/lembretes') return { to: '/', destination: 'Agenda' }
   if (pathname === '/relatorios/agendamentos') return { to: '/relatorios', destination: 'Relatórios' }
   if (pathname === '/relatorios') return { to: '/conta', destination: 'Conta' }
+  if (pathname === '/usuarios') return { to: '/conta', destination: 'Conta' }
   return null
 }
 
@@ -123,6 +124,11 @@ export function AppShell() {
             <NavIconAccount className="h-5 w-5 shrink-0" />
             Minha conta
           </NavLink>
+          {user && isStaffAdmin(user) ? (
+            <NavLink to="/usuarios" className={desktopSubNavClass}>
+              Usuários do sistema
+            </NavLink>
+          ) : null}
         </nav>
 
         <div className="border-t border-zinc-200 p-3">
