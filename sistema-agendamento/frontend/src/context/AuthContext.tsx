@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { api } from '../lib/api'
+import { notifySessionExpired, setUnauthorizedHandler } from '../lib/authSession'
+import { api, ApiError } from '../lib/api'
 import type { User } from '../types'
 
 const TOKEN_KEY = 'br_agenda_token'
@@ -21,6 +22,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [loading, setLoading] = useState(Boolean(token))
 
+  const clearSession = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY)
+    setToken(null)
+    setUser(null)
+  }, [])
+
+  useEffect(() => {
+    setUnauthorizedHandler(clearSession)
+    return () => setUnauthorizedHandler(null)
+  }, [clearSession])
+
   useEffect(() => {
     if (!token) {
       setUser(null)
@@ -34,11 +46,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .then((profile) => {
         if (!cancelled) setUser(profile)
       })
-      .catch(() => {
+      .catch((err) => {
         if (!cancelled) {
-          localStorage.removeItem(TOKEN_KEY)
-          setToken(null)
-          setUser(null)
+          if (err instanceof ApiError && err.status === 401) notifySessionExpired()
+          clearSession()
         }
       })
       .finally(() => {
@@ -47,7 +58,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true
     }
-  }, [token])
+  }, [token, clearSession])
 
   const login = useCallback(async (email: string, password: string) => {
     const { access_token } = await api.login(email, password)
@@ -56,10 +67,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const logout = useCallback(() => {
-    localStorage.removeItem(TOKEN_KEY)
-    setToken(null)
-    setUser(null)
-  }, [])
+    clearSession()
+  }, [clearSession])
 
   const refreshUser = useCallback(async () => {
     if (!token) return

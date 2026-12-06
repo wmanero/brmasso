@@ -1,3 +1,4 @@
+import { handleUnauthorizedResponse } from './authSession'
 import type {
   Anamnesis,
   Appointment,
@@ -28,6 +29,7 @@ async function downloadAuthenticatedFile(token: string, path: string, fallbackFi
     headers: { Authorization: `Bearer ${token}` },
   })
   if (!response.ok) {
+    if (response.status === 401) handleUnauthorizedResponse()
     throw new ApiError(response.status, 'Não foi possível baixar o arquivo')
   }
   const blob = await response.blob()
@@ -60,6 +62,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string |
     } catch {
       /* ignore */
     }
+    if (response.status === 401 && token) handleUnauthorizedResponse()
     throw new ApiError(response.status, detail)
   }
   if (response.status === 204) return undefined as T
@@ -136,6 +139,7 @@ export const api = {
       } catch {
         /* ignore */
       }
+      if (response.status === 401) handleUnauthorizedResponse()
       throw new ApiError(response.status, detail)
     }
     return (await response.json()) as ClientImportResult

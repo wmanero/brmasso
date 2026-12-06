@@ -1,7 +1,8 @@
 import type { FormEvent } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { consumeLoginNotice } from '../lib/authSession'
 import { ApiError } from '../lib/api'
 import { emailFieldError } from '../lib/formatters'
 
@@ -10,8 +11,14 @@ export function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const [emailError, setEmailError] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState(false)
+
+  useEffect(() => {
+    const message = consumeLoginNotice()
+    if (message) setNotice(message)
+  }, [])
 
   if (!loading && token) {
     return <Navigate to="/" replace />
@@ -20,6 +27,7 @@ export function LoginPage() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
     setError('')
+    setNotice('')
     const emailErr = emailFieldError(email, false)
     setEmailError(emailErr)
     if (emailErr) return
@@ -42,6 +50,15 @@ export function LoginPage() {
         <p className="text-xs font-medium uppercase tracking-wide text-violet-700">Uso interno</p>
         <h1 className="mt-1 text-2xl font-semibold text-zinc-900">Entrar na agenda</h1>
         <p className="mt-2 text-sm text-zinc-600">Espaço Bárbara Rodrigues — agenda interna</p>
+
+        {notice ? (
+          <p
+            className="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-950"
+            role="status"
+          >
+            {notice}
+          </p>
+        ) : null}
 
         <label className="mt-6 block text-sm font-medium text-zinc-700">
           E-mail
