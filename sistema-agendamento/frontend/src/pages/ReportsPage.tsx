@@ -144,6 +144,9 @@ export function ReportsPage() {
               {summary.by_therapist.length > 0 ? (
                 <div>
                   <h4 className="text-sm font-semibold text-zinc-800">Por profissional</h4>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    Os números de total, realizados e cancelados abrem a lista filtrada.
+                  </p>
                   <div className="mt-2 overflow-x-auto rounded-xl border border-zinc-200">
                     <table className="min-w-full text-left text-sm">
                       <thead className="bg-zinc-50 text-xs uppercase text-zinc-500">
@@ -288,13 +291,18 @@ function ReportCountLink({
   children: number
   tone?: 'green' | 'red'
 }) {
-  const color =
-    tone === 'green' ? 'text-emerald-800' : tone === 'red' ? 'text-red-700' : 'text-violet-800'
+  const styles =
+    tone === 'green'
+      ? 'text-emerald-900 decoration-emerald-600 hover:bg-emerald-50 hover:ring-emerald-200'
+      : tone === 'red'
+        ? 'text-red-800 decoration-red-500 hover:bg-red-50 hover:ring-red-200'
+        : 'text-violet-900 decoration-violet-600 hover:bg-violet-50 hover:ring-violet-200'
+
   return (
     <Link
       to={to}
       title="Ver lista de agendamentos"
-      className={`font-semibold tabular-nums underline-offset-2 hover:underline ${color}`}
+      className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-2 py-1 font-semibold tabular-nums underline decoration-2 underline-offset-[3px] ring-1 ring-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${styles}`}
     >
       {children}
     </Link>

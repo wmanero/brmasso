@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
-import { BackLink } from '../components/BackLink'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
@@ -104,7 +103,11 @@ export function ReportMonthAppointmentsPage() {
     return (
       <div className="space-y-4">
         <p className="text-sm text-red-600">Link inválido. Volte ao resumo do mês e tente de novo.</p>
-        <BackLink to="/relatorios" destination="Relatórios" />
+        <p className="hidden text-sm text-zinc-600 lg:block">
+          <Link to="/relatorios" className="font-medium text-violet-700 hover:text-violet-900">
+            ← Voltar aos relatórios
+          </Link>
+        </p>
       </div>
     )
   }
@@ -121,9 +124,6 @@ export function ReportMonthAppointmentsPage() {
         <Link to="/relatorios" className="text-sm font-medium text-violet-700 hover:text-violet-900">
           ← Voltar aos relatórios
         </Link>
-      </div>
-      <div className="lg:hidden">
-        <BackLink to="/relatorios" destination="Relatórios" />
       </div>
 
       <ListHeader
