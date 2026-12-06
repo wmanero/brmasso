@@ -9,6 +9,7 @@ description = "API interna de agendamento BR Massoterapia"
 requires-python = ">=3.12"
 dependencies = [
   "email-validator>=2.2.0",
+  "openpyxl>=3.1.5",
   "fastapi>=0.116.0",
   "passlib>=1.7.4",
   "psycopg[binary]>=3.2.0",

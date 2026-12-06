@@ -64,21 +64,34 @@ export function ClientsPage() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
-      <div className="flex items-center justify-between gap-3">
-        <div>
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
+        <div className="min-w-0 space-y-2">
           <h2 className="text-xl font-semibold lg:text-2xl">Clientes</h2>
-          <p className="mt-1 text-sm text-zinc-600 lg:text-base">Busque e abra a ficha com anamnese</p>
-          <Link to="/aniversariantes" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900">
+          <p className="text-sm leading-relaxed text-zinc-600 lg:text-base">
+            Busque e abra a ficha com anamnese
+          </p>
+          <Link
+            to="/aniversariantes"
+            className="inline-block pt-1 text-sm font-medium text-violet-700 hover:text-violet-900"
+          >
             Ver aniversariantes do mes →
           </Link>
         </div>
-        <button
-          type="button"
-          onClick={() => setShowForm((v) => !v)}
-          className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-medium text-white"
-        >
-          {showForm ? 'Fechar' : 'Novo'}
-        </button>
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:shrink-0 lg:justify-end lg:gap-2">
+          <Link
+            to="/clientes/importar"
+            className="rounded-xl border border-violet-200 bg-white px-4 py-2.5 text-center text-sm font-medium text-violet-800 shadow-sm hover:bg-violet-50"
+          >
+            Importar planilha
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowForm((v) => !v)}
+            className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-medium text-white"
+          >
+            {showForm ? 'Fechar' : 'Novo'}
+          </button>
+        </div>
       </div>
 
       <input

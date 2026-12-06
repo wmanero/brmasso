@@ -25,6 +25,31 @@ export type Client = {
   created_at: string
 }
 
+export type ClientImportIssue = {
+  row: number
+  kind: 'error' | 'skipped'
+  message: string
+}
+
+export type ClientImportRowPreview = {
+  row: number
+  full_name: string
+  phone: string
+  email: string | null
+  birth_date: string | null
+}
+
+export type ClientImportResult = {
+  dry_run: boolean
+  total_rows: number
+  ready_to_create: number
+  created: number
+  skipped: number
+  failed: number
+  issues: ClientImportIssue[]
+  preview: ClientImportRowPreview[]
+}
+
 export type Anamnesis = {
   id: number
   client_id: number

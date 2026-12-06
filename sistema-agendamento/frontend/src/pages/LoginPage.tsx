@@ -41,7 +41,7 @@ export function LoginPage() {
       >
         <p className="text-xs font-medium uppercase tracking-wide text-violet-700">Uso interno</p>
         <h1 className="mt-1 text-2xl font-semibold text-zinc-900">Entrar na agenda</h1>
-        <p className="mt-2 text-sm text-zinc-600">Massoterapeutas Barbará Rodrigues</p>
+        <p className="mt-2 text-sm text-zinc-600">Espaço Bárbara Rodrigues — agenda interna</p>
 
         <label className="mt-6 block text-sm font-medium text-zinc-700">
           E-mail

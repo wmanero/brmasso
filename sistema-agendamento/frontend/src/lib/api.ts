@@ -1,4 +1,4 @@
-import type { Anamnesis, Appointment, Client, Service, User } from '../types'
+import type { Anamnesis, Appointment, Client, ClientImportResult, Service, User } from '../types'
 
 const API_PREFIX = import.meta.env.VITE_API_PREFIX ?? '/api/v1'
 
@@ -73,8 +73,46 @@ export const api = {
   createClient(token: string, payload: Omit<Client, 'id' | 'created_at'>) {
     return request<Client>('/clients', { method: 'POST', body: JSON.stringify(payload) }, token)
   },
+  async downloadClientImportTemplate(token: string) {
+    const response = await fetch(`${API_PREFIX}/clients/import/template`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+    if (!response.ok) {
+      throw new ApiError(response.status, 'Nao foi possivel baixar o modelo')
+    }
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'modelo-importacao-clientes.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  },
+  async importClients(token: string, file: File, dryRun: boolean) {
+    const form = new FormData()
+    form.append('file', file)
+    const response = await fetch(`${API_PREFIX}/clients/import?dry_run=${dryRun ? 'true' : 'false'}`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body: form,
+    })
+    if (!response.ok) {
+      let detail = 'Erro na importacao'
+      try {
+        const data = (await response.json()) as { detail?: string }
+        if (typeof data.detail === 'string') detail = data.detail
+      } catch {
+        /* ignore */
+      }
+      throw new ApiError(response.status, detail)
+    }
+    return (await response.json()) as ClientImportResult
+  },
   updateClient(token: string, id: number, payload: Partial<Omit<Client, 'id' | 'created_at'>>) {
     return request<Client>(`/clients/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }, token)
+  },
+  deleteClient(token: string, id: number) {
+    return request<void>(`/clients/${id}`, { method: 'DELETE' }, token)
   },
   clientBirthdays(token: string, month: number) {
     return request<Client[]>(`/clients/birthdays?month=${month}`, {}, token)

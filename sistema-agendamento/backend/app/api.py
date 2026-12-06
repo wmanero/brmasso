@@ -1,12 +1,14 @@
 from datetime import date, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import extract, select
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import Response
+from sqlalchemy import extract, func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.datetime_utils import to_clinic_naive
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.db.session import get_db
+from app.client_import import IMPORT_TEMPLATE_CSV, import_clients_from_file
 from app.deps import get_current_user
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User
 from app.schemas import (
@@ -17,6 +19,7 @@ from app.schemas import (
     AppointmentUpdate,
     ChangePasswordRequest,
     ClientCreate,
+    ClientImportResult,
     ClientRead,
     ClientUpdate,
     LoginRequest,
@@ -203,6 +206,30 @@ def create_client(
     return client
 
 
+@router.get("/clients/import/template")
+def download_client_import_template(_: User = Depends(get_current_user)) -> Response:
+    return Response(
+        content=IMPORT_TEMPLATE_CSV.encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="modelo-importacao-clientes.csv"'},
+    )
+
+
+@router.post("/clients/import", response_model=ClientImportResult)
+async def import_clients(
+    file: UploadFile = File(...),
+    dry_run: bool = Query(default=True),
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> ClientImportResult:
+    filename = file.filename or ""
+    content = await file.read()
+    try:
+        return import_clients_from_file(db=db, content=content, filename=filename, dry_run=dry_run)
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+
+
 @router.get("/clients/{client_id}", response_model=ClientRead)
 def get_client(
     client_id: int,
@@ -241,6 +268,27 @@ def update_client(
     db.commit()
     db.refresh(client)
     return client
+
+
+@router.delete("/clients/{client_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_client(
+    client_id: int,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> None:
+    client = db.get(Client, client_id)
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+    appt_count = db.scalar(
+        select(func.count()).select_from(Appointment).where(Appointment.client_id == client_id)
+    )
+    if appt_count and appt_count > 0:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cliente possui agendamentos. Nao e possivel excluir o cadastro.",
+        )
+    db.delete(client)
+    db.commit()
 
 
 @router.get("/clients/{client_id}/anamneses", response_model=list[AnamnesisRead])

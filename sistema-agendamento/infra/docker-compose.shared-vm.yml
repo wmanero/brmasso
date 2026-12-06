@@ -1,0 +1,51 @@
+# VM compartilhada: 80/443 ficam no nginx de ~/brmasso (brmasso-nginx-1).
+# Suba com: docker compose --env-file .env -f infra/docker-compose.shared-vm.yml up -d --build
+# Nao publica 5432/8000 na host — evita conflito com brmasso-postgres e brmasso-backend.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: br-agendamento-postgres
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-br_agendamento}
+      POSTGRES_USER: ${POSTGRES_USER:-brmasso}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - agendamento_postgres_data:/var/lib/postgresql/data
+    networks:
+      - brmasso_default
+
+  backend:
+    build:
+      context: ../backend
+    container_name: br-agendamento-backend
+    restart: unless-stopped
+    env_file:
+      - ../.env
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-brmasso}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-br_agendamento}
+      FRONTEND_URL: https://${APP_DOMAIN}
+    depends_on:
+      - postgres
+    networks:
+      - brmasso_default
+
+  frontend:
+    build:
+      context: ../frontend
+    container_name: br-agendamento-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    networks:
+      - brmasso_default
+
+volumes:
+  agendamento_postgres_data:
+
+networks:
+  brmasso_default:
+    external: true

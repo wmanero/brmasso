@@ -36,7 +36,7 @@ export function buildAppointmentConfirmationMessage(
   const lines = [
     `Ola, ${firstName}! Tudo bem?`,
     '',
-    'Confirmamos seu agendamento na Barbará Rodrigues Massoterapia:',
+    'Confirmamos seu agendamento no Espaço Bárbara Rodrigues:',
     '',
     `Data: ${date}`,
     `Horario: ${time}`,

@@ -1,22 +1,32 @@
 import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { formatBirthdayDayMonth, turningAge } from '../lib/birthday'
 import { formatDateTime } from '../lib/datetime'
+import { emailFieldError, formatBrazilPhone, formatPersonName } from '../lib/formatters'
 import type { Anamnesis, Client } from '../types'
 
 export function ClientDetailPage() {
   const { id } = useParams()
   const clientId = Number(id)
+  const navigate = useNavigate()
   const { token } = useAuth()
   const [client, setClient] = useState<Client | null>(null)
   const [anamneses, setAnamneses] = useState<Anamnesis[]>([])
-  const [form, setForm] = useState({ summary: '', pain_points: '', contraindications: '' })
-  const [birthDate, setBirthDate] = useState('')
+  const [profileForm, setProfileForm] = useState({
+    full_name: '',
+    phone: '',
+    email: '',
+    birth_date: '',
+    notes: '',
+  })
+  const [anamnesisForm, setAnamnesisForm] = useState({ summary: '', pain_points: '', contraindications: '' })
   const [profileMessage, setProfileMessage] = useState('')
   const [profileSaving, setProfileSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [emailError, setEmailError] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
 
@@ -25,27 +35,66 @@ export function ClientDetailPage() {
     Promise.all([api.client(token, clientId), api.anamneses(token, clientId)])
       .then(([c, list]) => {
         setClient(c)
-        setBirthDate(c.birth_date ?? '')
+        setProfileForm({
+          full_name: c.full_name,
+          phone: c.phone,
+          email: c.email ?? '',
+          birth_date: c.birth_date ?? '',
+          notes: c.notes ?? '',
+        })
         setAnamneses(list)
       })
       .catch(() => setError('Cliente nao encontrado'))
   }, [token, clientId])
 
-  async function handleBirthDateSave(event: FormEvent) {
+  async function handleProfileSave(event: FormEvent) {
     event.preventDefault()
     if (!token || !client) return
     setProfileMessage('')
+    setError('')
+    const emailErr = emailFieldError(profileForm.email, true)
+    setEmailError(emailErr)
+    if (emailErr) return
     setProfileSaving(true)
     try {
       const updated = await api.updateClient(token, clientId, {
-        birth_date: birthDate.trim() || null,
+        full_name: profileForm.full_name.trim(),
+        phone: profileForm.phone.trim(),
+        email: profileForm.email.trim() || null,
+        birth_date: profileForm.birth_date.trim() || null,
+        notes: profileForm.notes.trim() || null,
       })
       setClient(updated)
-      setProfileMessage('Data de nascimento atualizada')
+      setProfileForm({
+        full_name: updated.full_name,
+        phone: updated.phone,
+        email: updated.email ?? '',
+        birth_date: updated.birth_date ?? '',
+        notes: updated.notes ?? '',
+      })
+      setProfileMessage('Dados do cliente atualizados')
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Erro ao salvar data de nascimento')
+      setError(err instanceof ApiError ? err.message : 'Erro ao salvar cliente')
     } finally {
       setProfileSaving(false)
+    }
+  }
+
+  async function handleDelete() {
+    if (!token || !client) return
+    const ok = window.confirm(
+      `Excluir o cadastro de ${client.full_name}? Esta acao nao pode ser desfeita.`,
+    )
+    if (!ok) return
+    setError('')
+    setDeleting(true)
+    try {
+      await api.deleteClient(token, clientId)
+      navigate('/clientes', { replace: true })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erro ao excluir cliente')
+    } finally {
+      setDeleting(false)
     }
   }
 
@@ -56,11 +105,11 @@ export function ClientDetailPage() {
     setMessage('')
     try {
       await api.createAnamnesis(token, clientId, {
-        summary: form.summary.trim(),
-        pain_points: form.pain_points.trim(),
-        contraindications: form.contraindications.trim() || null,
+        summary: anamnesisForm.summary.trim(),
+        pain_points: anamnesisForm.pain_points.trim(),
+        contraindications: anamnesisForm.contraindications.trim() || null,
       })
-      setForm({ summary: '', pain_points: '', contraindications: '' })
+      setAnamnesisForm({ summary: '', pain_points: '', contraindications: '' })
       setMessage('Anamnese registrada')
       const list = await api.anamneses(token, clientId)
       setAnamneses(list)
@@ -82,36 +131,95 @@ export function ClientDetailPage() {
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 xl:gap-10">
         <div className="space-y-5">
           <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6">
-            <h2 className="text-xl font-semibold lg:text-2xl">{client.full_name}</h2>
-            <p className="mt-2 text-sm text-zinc-600 lg:text-base">{client.phone}</p>
-            {client.email ? <p className="text-sm text-zinc-600 lg:text-base">{client.email}</p> : null}
-            {client.notes ? <p className="mt-3 text-sm leading-relaxed text-zinc-700 lg:text-base">{client.notes}</p> : null}
-            <form onSubmit={handleBirthDateSave} className="mt-4 border-t border-zinc-100 pt-4">
-              <label className="block text-sm font-medium text-zinc-800">
+            <h2 className="text-lg font-semibold text-zinc-900">Dados do cliente</h2>
+            <form onSubmit={handleProfileSave} className="mt-4 space-y-3">
+              <label className="block text-sm">
+                Nome completo
+                <input
+                  required
+                  value={profileForm.full_name}
+                  onChange={(e) => setProfileForm((f) => ({ ...f, full_name: formatPersonName(e.target.value) }))}
+                  autoComplete="name"
+                  className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
+                />
+              </label>
+              <label className="block text-sm">
+                Telefone
+                <input
+                  required
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  value={profileForm.phone}
+                  onChange={(e) => setProfileForm((f) => ({ ...f, phone: formatBrazilPhone(e.target.value) }))}
+                  className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
+                />
+              </label>
+              <label className="block text-sm">
+                E-mail (opcional)
+                <input
+                  type="email"
+                  autoComplete="email"
+                  value={profileForm.email}
+                  onChange={(e) => {
+                    setProfileForm((f) => ({ ...f, email: e.target.value }))
+                    if (emailError) setEmailError(null)
+                  }}
+                  onBlur={() => setEmailError(emailFieldError(profileForm.email, true))}
+                  aria-invalid={emailError ? true : undefined}
+                  className={`mt-1 w-full rounded-xl border px-3 py-2 ${
+                    emailError ? 'border-red-400' : 'border-zinc-300'
+                  }`}
+                />
+                {emailError ? <span className="mt-1 block text-xs text-red-600">{emailError}</span> : null}
+              </label>
+              <label className="block text-sm">
                 Data de nascimento
                 <input
                   type="date"
-                  value={birthDate}
-                  onChange={(e) => setBirthDate(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-zinc-300 px-3 py-2.5"
+                  value={profileForm.birth_date}
+                  onChange={(e) => setProfileForm((f) => ({ ...f, birth_date: e.target.value }))}
+                  className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
                 />
               </label>
-              {client.birth_date ? (
-                <p className="mt-2 text-xs text-zinc-500">
-                  Aniversario em {formatBirthdayDayMonth(client.birth_date)}
-                  {turningAge(client.birth_date) !== null
-                    ? ` · completa ${turningAge(client.birth_date)} anos este ano`
+              {profileForm.birth_date ? (
+                <p className="text-xs text-zinc-500">
+                  Aniversario em {formatBirthdayDayMonth(profileForm.birth_date)}
+                  {turningAge(profileForm.birth_date) !== null
+                    ? ` · completa ${turningAge(profileForm.birth_date)} anos este ano`
                     : null}
                 </p>
               ) : null}
-              {profileMessage ? <p className="mt-2 text-sm text-green-700">{profileMessage}</p> : null}
-              <button
-                type="submit"
-                disabled={profileSaving}
-                className="mt-3 rounded-xl border border-zinc-200 px-4 py-2 text-sm font-medium disabled:opacity-60"
-              >
-                {profileSaving ? 'Salvando…' : 'Salvar data'}
-              </button>
+              <label className="block text-sm">
+                Observacoes
+                <textarea
+                  rows={3}
+                  value={profileForm.notes}
+                  onChange={(e) => setProfileForm((f) => ({ ...f, notes: e.target.value }))}
+                  className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
+                />
+              </label>
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button
+                  type="submit"
+                  disabled={profileSaving}
+                  className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                >
+                  {profileSaving ? 'Salvando…' : 'Salvar alteracoes'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="rounded-xl border border-red-200 px-4 py-2.5 text-sm font-medium text-red-700 disabled:opacity-60"
+                >
+                  {deleting ? 'Excluindo…' : 'Excluir cliente'}
+                </button>
+              </div>
+              {profileMessage ? <p className="text-sm text-green-700">{profileMessage}</p> : null}
+              <p className="text-xs text-zinc-500">
+                Exclusao so e permitida se o cliente nao tiver agendamentos no sistema.
+              </p>
             </form>
           </section>
 
@@ -123,8 +231,8 @@ export function ClientDetailPage() {
                 <textarea
                   required
                   rows={3}
-                  value={form.summary}
-                  onChange={(e) => setForm((f) => ({ ...f, summary: e.target.value }))}
+                  value={anamnesisForm.summary}
+                  onChange={(e) => setAnamnesisForm((f) => ({ ...f, summary: e.target.value }))}
                   className="mt-1.5 w-full rounded-xl border border-zinc-300 px-3 py-2.5 lg:px-4"
                 />
               </label>
@@ -133,8 +241,8 @@ export function ClientDetailPage() {
                 <textarea
                   required
                   rows={3}
-                  value={form.pain_points}
-                  onChange={(e) => setForm((f) => ({ ...f, pain_points: e.target.value }))}
+                  value={anamnesisForm.pain_points}
+                  onChange={(e) => setAnamnesisForm((f) => ({ ...f, pain_points: e.target.value }))}
                   className="mt-1.5 w-full rounded-xl border border-zinc-300 px-3 py-2.5 lg:px-4"
                 />
               </label>
@@ -142,14 +250,14 @@ export function ClientDetailPage() {
                 Contraindicacoes (opcional)
                 <textarea
                   rows={2}
-                  value={form.contraindications}
-                  onChange={(e) => setForm((f) => ({ ...f, contraindications: e.target.value }))}
+                  value={anamnesisForm.contraindications}
+                  onChange={(e) => setAnamnesisForm((f) => ({ ...f, contraindications: e.target.value }))}
                   className="mt-1.5 w-full rounded-xl border border-zinc-300 px-3 py-2.5 lg:px-4"
                 />
               </label>
               <button
                 type="submit"
-                className="w-full rounded-xl bg-violet-700 py-3 text-sm font-semibold text-white lg:max-w-xs"
+                className="w-full rounded-xl bg-zinc-900 py-3 text-sm font-semibold text-white lg:max-w-xs"
               >
                 Salvar anamnese
               </button>

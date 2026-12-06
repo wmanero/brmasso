@@ -12,6 +12,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 
 function mobileBackTarget(pathname: string): { to: string; destination: string } | null {
+  if (pathname === '/clientes/importar') return { to: '/clientes', destination: 'Clientes' }
   if (/^\/clientes\/[^/]+/.test(pathname)) return { to: '/clientes', destination: 'Clientes' }
   if (pathname === '/aniversariantes') return { to: '/clientes', destination: 'Clientes' }
   if (pathname === '/novo-agendamento') return { to: '/', destination: 'Agenda' }
@@ -21,6 +22,11 @@ function mobileBackTarget(pathname: string): { to: string; destination: string }
 const desktopNavClass = ({ isActive }: { isActive: boolean }) =>
   `flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
     isActive ? 'bg-violet-100 text-violet-900' : 'text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900'
+  }`
+
+const desktopSubNavClass = ({ isActive }: { isActive: boolean }) =>
+  `flex items-center rounded-lg py-2 pl-10 pr-3 text-sm font-medium transition-colors ${
+    isActive ? 'bg-violet-50 text-violet-900' : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800'
   }`
 
 export function AppShell() {
@@ -34,7 +40,7 @@ export function AppShell() {
       <aside className="hidden lg:flex lg:w-56 lg:shrink-0 lg:flex-col lg:border-r lg:border-zinc-200 lg:bg-white xl:w-60">
         <div className="border-b border-zinc-200 px-4 py-4">
           <p className="text-xs font-medium uppercase tracking-wide text-violet-700">Agenda interna</p>
-          <h1 className="mt-1 text-lg font-semibold leading-tight text-zinc-900">Barbará Rodrigues</h1>
+          <h1 className="mt-1 text-lg font-semibold leading-tight text-zinc-900">Espaço Bárbara Rodrigues</h1>
           {user ? (
             <p className="mt-2 text-sm text-zinc-600">
               Logada como <span className="font-medium text-zinc-800">{user.full_name}</span>
@@ -47,10 +53,24 @@ export function AppShell() {
             <NavIconCalendar className="h-5 w-5 shrink-0" />
             Agenda
           </NavLink>
-          <NavLink to="/clientes" className={desktopNavClass}>
-            <NavIconClients className="h-5 w-5 shrink-0" />
-            Clientes
-          </NavLink>
+          <div className="flex flex-col gap-0.5">
+            <NavLink
+              to="/clientes"
+              end
+              className={({ isActive }) =>
+                desktopNavClass({
+                  isActive:
+                    isActive || (pathname.startsWith('/clientes/') && pathname !== '/clientes/importar'),
+                })
+              }
+            >
+              <NavIconClients className="h-5 w-5 shrink-0" />
+              Clientes
+            </NavLink>
+            <NavLink to="/clientes/importar" className={desktopSubNavClass}>
+              Importar planilha
+            </NavLink>
+          </div>
           <NavLink to="/aniversariantes" className={desktopNavClass}>
             <NavIconBirthdays className="h-5 w-5 shrink-0" />
             Aniversarios
@@ -86,7 +106,7 @@ export function AppShell() {
           <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-wide text-zinc-500">Agenda interna</p>
-              <h1 className="text-lg font-semibold text-zinc-900">Barbará Rodrigues</h1>
+              <h1 className="text-lg font-semibold text-zinc-900">Espaço Bárbara Rodrigues</h1>
             </div>
             <button
               type="button"

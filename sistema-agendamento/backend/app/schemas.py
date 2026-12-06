@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -89,6 +90,31 @@ class ClientRead(BaseModel):
     birth_date: date | None
     notes: str | None
     created_at: datetime
+
+
+class ClientImportRowPreview(BaseModel):
+    row: int
+    full_name: str
+    phone: str
+    email: str | None = None
+    birth_date: date | None = None
+
+
+class ClientImportIssue(BaseModel):
+    row: int
+    kind: Literal["error", "skipped"]
+    message: str
+
+
+class ClientImportResult(BaseModel):
+    dry_run: bool
+    total_rows: int
+    ready_to_create: int
+    created: int
+    skipped: int
+    failed: int
+    issues: list[ClientImportIssue]
+    preview: list[ClientImportRowPreview]
 
 
 class AnamnesisCreate(BaseModel):

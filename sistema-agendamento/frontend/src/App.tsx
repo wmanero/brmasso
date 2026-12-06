@@ -4,6 +4,7 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { AgendaPage } from './pages/AgendaPage'
 import { ClientDetailPage } from './pages/ClientDetailPage'
 import { BirthdaysPage } from './pages/BirthdaysPage'
+import { ClientImportPage } from './pages/ClientImportPage'
 import { ClientsPage } from './pages/ClientsPage'
 import { LoginPage } from './pages/LoginPage'
 import { AccountPage } from './pages/AccountPage'
@@ -27,6 +28,7 @@ function ProtectedRoutes() {
       <Route element={<AppShell />}>
         <Route index element={<AgendaPage />} />
         <Route path="clientes" element={<ClientsPage />} />
+        <Route path="clientes/importar" element={<ClientImportPage />} />
         <Route path="aniversariantes" element={<BirthdaysPage />} />
         <Route path="clientes/:id" element={<ClientDetailPage />} />
         <Route path="servicos" element={<ServicesPage />} />
