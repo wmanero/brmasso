@@ -9,6 +9,7 @@ import {
   NavIconCalendar,
   NavIconClients,
   NavIconServices,
+  NavIconUsers,
 } from './NavIcons'
 import { useAuth } from '../context/AuthContext'
 import { isStaffAdmin } from '../lib/roles'
@@ -31,7 +32,7 @@ const desktopNavClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 const desktopSubNavClass = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center rounded-lg py-2 pl-10 pr-3 text-sm font-medium transition-colors ${
+  `flex items-center gap-2 rounded-lg py-2 pl-10 pr-3 text-sm font-medium transition-colors ${
     isActive ? 'bg-violet-50 text-violet-900' : 'text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800'
   }`
 
@@ -126,6 +127,7 @@ export function AppShell() {
           </NavLink>
           {user && isStaffAdmin(user) ? (
             <NavLink to="/usuarios" className={desktopSubNavClass}>
+              <NavIconUsers className="h-4 w-4 shrink-0 opacity-80" />
               Usuários do sistema
             </NavLink>
           ) : null}

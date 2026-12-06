@@ -2,6 +2,7 @@ import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { AppointmentColorField } from '../components/AppointmentColorField'
 import { api, ApiError } from '../lib/api'
 import { emailFieldError, formatPersonName } from '../lib/formatters'
 import { isStaffAdmin } from '../lib/roles'
@@ -37,6 +38,8 @@ export function UsersPage() {
   const [createEmailError, setCreateEmailError] = useState<string | null>(null)
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editPassword, setEditPassword] = useState('')
+  const [editRole, setEditRole] = useState<UserRole>('therapist')
+  const [editCalendarColor, setEditCalendarColor] = useState('#7c3aed')
 
   async function load() {
     if (!token) return
@@ -194,15 +197,10 @@ export function UsersPage() {
             </select>
           </label>
           {createForm.role === 'therapist' ? (
-            <label className="block text-sm">
-              Cor na agenda
-              <input
-                type="color"
-                value={createForm.calendar_color}
-                onChange={(e) => setCreateForm((f) => ({ ...f, calendar_color: e.target.value }))}
-                className="mt-1 h-11 w-full max-w-[8rem] cursor-pointer rounded-lg border border-zinc-300"
-              />
-            </label>
+            <AppointmentColorField
+              value={createForm.calendar_color}
+              onChange={(calendar_color) => setCreateForm((f) => ({ ...f, calendar_color }))}
+            />
           ) : null}
           <button type="submit" className="w-full rounded-xl bg-violet-700 py-3 font-semibold text-white">
             Criar
@@ -257,6 +255,8 @@ export function UsersPage() {
                         onClick={() => {
                           setEditingId(row.id)
                           setEditPassword('')
+                          setEditRole(row.role)
+                          setEditCalendarColor(row.calendar_color)
                         }}
                         className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm font-medium"
                       >
@@ -286,12 +286,10 @@ export function UsersPage() {
                       e.preventDefault()
                       const fd = new FormData(e.currentTarget)
                       const full_name = String(fd.get('full_name') ?? '').trim()
-                      const role = fd.get('role') as UserRole
-                      const calendar_color = String(fd.get('calendar_color') ?? row.calendar_color)
                       const body: Parameters<typeof api.updateUser>[2] = {
                         full_name,
-                        role,
-                        ...(role === 'therapist' ? { calendar_color } : {}),
+                        role: editRole,
+                        ...(editRole === 'therapist' ? { calendar_color: editCalendarColor } : {}),
                       }
                       if (editPassword.trim().length >= 4) {
                         body.new_password = editPassword.trim()
@@ -310,7 +308,12 @@ export function UsersPage() {
                     </label>
                     <label className="block text-sm">
                       Perfil
-                      <select name="role" defaultValue={row.role} className="field-select mt-1">
+                      <select
+                        name="role"
+                        value={editRole}
+                        onChange={(e) => setEditRole(e.target.value as UserRole)}
+                        className="field-select mt-1"
+                      >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
                             {userRoleLabel(r)}
@@ -318,16 +321,11 @@ export function UsersPage() {
                         ))}
                       </select>
                     </label>
-                    {row.role === 'therapist' || editing ? (
-                      <label className="block text-sm">
-                        Cor na agenda (massoterapeuta)
-                        <input
-                          name="calendar_color"
-                          type="color"
-                          defaultValue={row.calendar_color}
-                          className="mt-1 h-10 w-full max-w-[8rem] rounded-lg border border-zinc-300"
-                        />
-                      </label>
+                    {editRole === 'therapist' ? (
+                      <AppointmentColorField
+                        value={editCalendarColor}
+                        onChange={setEditCalendarColor}
+                      />
                     ) : null}
                     <label className="block text-sm">
                       Nova senha (opcional)
