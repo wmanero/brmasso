@@ -10,6 +10,7 @@ import { LoginPage } from './pages/LoginPage'
 import { AccountPage } from './pages/AccountPage'
 import { RemindersPage } from './pages/RemindersPage'
 import { ReportsPage } from './pages/ReportsPage'
+import { ReportMonthAppointmentsPage } from './pages/ReportMonthAppointmentsPage'
 import { NewAppointmentPage } from './pages/NewAppointmentPage'
 import { ServicesPage } from './pages/ServicesPage'
 
@@ -38,6 +39,7 @@ function ProtectedRoutes() {
         <Route path="novo-agendamento" element={<NewAppointmentPage />} />
         <Route path="conta" element={<AccountPage />} />
         <Route path="relatorios" element={<ReportsPage />} />
+        <Route path="relatorios/agendamentos" element={<ReportMonthAppointmentsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

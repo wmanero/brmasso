@@ -105,3 +105,11 @@ export function formatDateTime(iso: string): string {
     minute: '2-digit',
   })
 }
+
+/** Intervalo do mês civil (mesma lógica do resumo mensal no backend). */
+export function monthApiRange(year: number, month: number): { from: string; to: string } {
+  const start = new Date(year, month - 1, 1, 0, 0, 0, 0)
+  const lastDay = new Date(year, month, 0).getDate()
+  const end = new Date(year, month - 1, lastDay, 23, 59, 59, 0)
+  return { from: toApiRangeBoundary(start), to: toApiRangeBoundary(end) }
+}

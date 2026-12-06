@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { formatDateTime } from '../lib/datetime'
+import { reportMonthAppointmentsHref } from '../lib/reportAppointments'
 import type { AuditLogEntry, ClientsReturnListResponse, MonthSummary } from '../types'
 
 type Tab = 'month' | 'return' | 'audit'
@@ -157,9 +158,29 @@ export function ReportsPage() {
                         {summary.by_therapist.map((row) => (
                           <tr key={row.therapist_id}>
                             <td className="px-3 py-2 font-medium">{row.therapist_name}</td>
-                            <td className="px-3 py-2">{row.total}</td>
-                            <td className="px-3 py-2 text-emerald-800">{row.completed}</td>
-                            <td className="px-3 py-2 text-red-700">{row.cancelled}</td>
+                            <td className="px-3 py-2">
+                              <ReportCountLink
+                                to={reportMonthAppointmentsHref(year, month, row.therapist_id, 'all')}
+                              >
+                                {row.total}
+                              </ReportCountLink>
+                            </td>
+                            <td className="px-3 py-2">
+                              <ReportCountLink
+                                to={reportMonthAppointmentsHref(year, month, row.therapist_id, 'completed')}
+                                tone="green"
+                              >
+                                {row.completed}
+                              </ReportCountLink>
+                            </td>
+                            <td className="px-3 py-2">
+                              <ReportCountLink
+                                to={reportMonthAppointmentsHref(year, month, row.therapist_id, 'cancelled')}
+                                tone="red"
+                              >
+                                {row.cancelled}
+                              </ReportCountLink>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -255,6 +276,28 @@ export function ReportsPage() {
         </section>
       ) : null}
     </div>
+  )
+}
+
+function ReportCountLink({
+  to,
+  children,
+  tone,
+}: {
+  to: string
+  children: number
+  tone?: 'green' | 'red'
+}) {
+  const color =
+    tone === 'green' ? 'text-emerald-800' : tone === 'red' ? 'text-red-700' : 'text-violet-800'
+  return (
+    <Link
+      to={to}
+      title="Ver lista de agendamentos"
+      className={`font-semibold tabular-nums underline-offset-2 hover:underline ${color}`}
+    >
+      {children}
+    </Link>
   )
 }
 

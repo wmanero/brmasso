@@ -18,6 +18,7 @@ function mobileBackTarget(pathname: string): { to: string; destination: string }
   if (pathname === '/aniversariantes') return { to: '/clientes', destination: 'Clientes' }
   if (pathname === '/novo-agendamento') return { to: '/', destination: 'Agenda' }
   if (pathname === '/lembretes') return { to: '/', destination: 'Agenda' }
+  if (pathname === '/relatorios/agendamentos') return { to: '/relatorios', destination: 'Relatórios' }
   if (pathname === '/relatorios') return { to: '/conta', destination: 'Conta' }
   return null
 }
