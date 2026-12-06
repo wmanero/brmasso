@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
 import { useAuth } from '../context/AuthContext'
-import { api } from '../lib/api'
+import { ApiError, api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { formatDayLabel, formatTime, monthApiRange, parseApiDateTime } from '../lib/datetime'
 import { parseReportAppointmentStatusFilter, REPORT_STATUS_FILTER_LABELS } from '../lib/reportAppointments'
@@ -41,6 +41,7 @@ export function ReportMonthAppointmentsPage() {
   const [therapistName, setTherapistName] = useState('Profissional')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [exporting, setExporting] = useState(false)
   const [selected, setSelected] = useState<Appointment | null>(null)
 
   const queryValid =
@@ -114,6 +115,24 @@ export function ReportMonthAppointmentsPage() {
 
   const statusPhrase = REPORT_STATUS_FILTER_LABELS[statusFilter]
 
+  async function handleExport() {
+    if (!token || exporting || year == null || month == null || therapistId == null) return
+    setExporting(true)
+    setError('')
+    try {
+      await api.downloadAppointmentsExport(token, {
+        year,
+        month,
+        therapist_id: therapistId,
+        ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
+      })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível exportar agendamentos')
+    } finally {
+      setExporting(false)
+    }
+  }
+
   return (
     <div className="space-y-5 lg:max-w-3xl">
       {selected ? (
@@ -131,6 +150,8 @@ export function ReportMonthAppointmentsPage() {
         monthLabel={monthLabel}
         statusPhrase={statusPhrase}
         count={appointments.length}
+        exporting={exporting}
+        onExport={handleExport}
       />
 
       {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
@@ -186,21 +207,35 @@ function ListHeader({
   monthLabel,
   statusPhrase,
   count,
+  exporting,
+  onExport,
 }: {
   therapistName: string
   monthLabel: string
   statusPhrase: string
   count: number
+  exporting: boolean
+  onExport: () => void
 }) {
   return (
-    <div>
-      <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">{therapistName}</h2>
-      <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-        {statusPhrase.charAt(0).toUpperCase() + statusPhrase.slice(1)} em {monthLabel}
-      </p>
-      <p className="mt-1 text-sm text-zinc-500">
-        {count} {count === 1 ? 'agendamento' : 'agendamentos'} · Toque para abrir detalhes
-      </p>
+    <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">{therapistName}</h2>
+        <p className="mt-1 text-sm text-zinc-600 lg:text-base">
+          {statusPhrase.charAt(0).toUpperCase() + statusPhrase.slice(1)} em {monthLabel}
+        </p>
+        <p className="mt-1 text-sm text-zinc-500">
+          {count} {count === 1 ? 'agendamento' : 'agendamentos'} · Toque para abrir detalhes
+        </p>
+      </div>
+      <button
+        type="button"
+        onClick={onExport}
+        disabled={exporting}
+        className="shrink-0 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60"
+      >
+        {exporting ? 'Exportando…' : 'Exportar lista (CSV)'}
+      </button>
     </div>
   )
 }

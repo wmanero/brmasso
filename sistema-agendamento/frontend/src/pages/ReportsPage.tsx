@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { api } from '../lib/api'
+import { ApiError, api } from '../lib/api'
 import { formatDateTime } from '../lib/datetime'
 import { reportMonthAppointmentsHref } from '../lib/reportAppointments'
 import type { AuditLogEntry, ClientsReturnListResponse, MonthSummary } from '../types'
 
 type Tab = 'month' | 'return' | 'audit'
+
+type AuditCategoryFilter = 'all' | 'appointments' | 'clients' | 'reports'
+
+const AUDIT_PAGE_SIZE = 50
+
+const AUDIT_CATEGORY_PREFIX: Record<Exclude<AuditCategoryFilter, 'all'>, string> = {
+  appointments: 'appointments.',
+  clients: 'clients.',
+  reports: 'reports.',
+}
 
 const MONTH_NAMES = [
   'Janeiro',
@@ -47,7 +57,13 @@ export function ReportsPage() {
   const [summary, setSummary] = useState<MonthSummary | null>(null)
   const [returnList, setReturnList] = useState<ClientsReturnListResponse | null>(null)
   const [audit, setAudit] = useState<AuditLogEntry[]>([])
+  const [auditCategory, setAuditCategory] = useState<AuditCategoryFilter>('all')
+  const [auditFrom, setAuditFrom] = useState('')
+  const [auditTo, setAuditTo] = useState('')
+  const [auditHasMore, setAuditHasMore] = useState(false)
+  const [auditLoadingMore, setAuditLoadingMore] = useState(false)
   const [loading, setLoading] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
 
   const { year, month } = useMemo(() => parseMonthValue(monthValue), [monthValue])
@@ -75,22 +91,62 @@ export function ReportsPage() {
       .finally(() => setLoading(false))
   }, [token, monthsAway])
 
+  const auditQueryParams = useMemo(
+    () => ({
+      limit: AUDIT_PAGE_SIZE,
+      action_prefix: auditCategory === 'all' ? undefined : AUDIT_CATEGORY_PREFIX[auditCategory],
+      from_date: auditFrom.trim() || undefined,
+      to_date: auditTo.trim() || undefined,
+    }),
+    [auditCategory, auditFrom, auditTo],
+  )
+
   const loadAudit = useCallback(() => {
     if (!token) return
     setLoading(true)
     setError('')
     api
-      .auditLogs(token)
-      .then(setAudit)
+      .auditLogs(token, { ...auditQueryParams, offset: 0 })
+      .then((rows) => {
+        setAudit(rows)
+        setAuditHasMore(rows.length === AUDIT_PAGE_SIZE)
+      })
       .catch(() => setError('Não foi possível carregar o histórico'))
       .finally(() => setLoading(false))
-  }, [token])
+  }, [token, auditQueryParams])
+
+  const loadMoreAudit = useCallback(() => {
+    if (!token || auditLoadingMore || !auditHasMore) return
+    setAuditLoadingMore(true)
+    setError('')
+    api
+      .auditLogs(token, { ...auditQueryParams, offset: audit.length })
+      .then((rows) => {
+        setAudit((prev) => [...prev, ...rows])
+        setAuditHasMore(rows.length === AUDIT_PAGE_SIZE)
+      })
+      .catch(() => setError('Não foi possível carregar mais registros'))
+      .finally(() => setAuditLoadingMore(false))
+  }, [token, auditQueryParams, audit.length, auditHasMore, auditLoadingMore])
 
   useEffect(() => {
     if (tab === 'month') loadMonth()
     else if (tab === 'return') loadReturn()
     else loadAudit()
   }, [tab, loadMonth, loadReturn, loadAudit])
+
+  async function handleMonthExport() {
+    if (!token || exporting) return
+    setExporting(true)
+    setError('')
+    try {
+      await api.downloadAppointmentsExport(token, { year, month })
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Não foi possível exportar agendamentos')
+    } finally {
+      setExporting(false)
+    }
+  }
 
   return (
     <div className="space-y-5 lg:max-w-4xl">
@@ -116,15 +172,25 @@ export function ReportsPage() {
 
       {tab === 'month' && !loading ? (
         <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
-          <label className="block text-sm font-medium text-zinc-800">
-            <span className="block leading-snug">Mês de referência</span>
-            <input
-              type="month"
-              value={monthValue}
-              onChange={(e) => setMonthValue(e.target.value)}
-              className="mt-3 rounded-xl border border-zinc-300 px-3 py-2"
-            />
-          </label>
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block text-sm font-medium text-zinc-800">
+              <span className="block leading-snug">Mês de referência</span>
+              <input
+                type="month"
+                value={monthValue}
+                onChange={(e) => setMonthValue(e.target.value)}
+                className="mt-3 rounded-xl border border-zinc-300 px-3 py-2"
+              />
+            </label>
+            <button
+              type="button"
+              onClick={() => handleMonthExport()}
+              disabled={exporting}
+              className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60"
+            >
+              {exporting ? 'Exportando…' : 'Exportar mês (CSV)'}
+            </button>
+          </div>
 
           {summary ? (
             <>
@@ -256,26 +322,77 @@ export function ReportsPage() {
         </section>
       ) : null}
 
-      {tab === 'audit' && !loading ? (
-        <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
-          <p className="mb-3 text-sm text-zinc-600">
-            Registro das ações mais relevantes (importação, exportação, exclusão de clientes, séries de agendamento).
+      {tab === 'audit' ? (
+        <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
+          <p className="text-sm text-zinc-600">
+            Registro das ações mais relevantes (agendamentos, importação/exportação de clientes e relatórios em CSV). O
+            servidor mantém cerca de <strong>12 meses</strong> de histórico; entradas mais antigas são removidas
+            automaticamente.
           </p>
-          {audit.length === 0 ? (
-            <p className="text-sm text-zinc-500">Nenhum registro ainda.</p>
-          ) : (
-            <ul className="max-h-[32rem] space-y-2 overflow-y-auto">
-              {audit.map((entry) => (
-                <li key={entry.id} className="rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2.5 text-sm">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-medium text-zinc-900">{entry.user_name}</span>
-                    <time className="text-xs text-zinc-500">{formatDateTime(entry.created_at)}</time>
-                  </div>
-                  <p className="mt-1 text-zinc-700">{entry.summary}</p>
-                </li>
-              ))}
-            </ul>
-          )}
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="block text-sm font-medium text-zinc-800">
+              <span className="block leading-snug">Tipo</span>
+              <select
+                value={auditCategory}
+                onChange={(e) => setAuditCategory(e.target.value as AuditCategoryFilter)}
+                className="field-select mt-2 min-w-[10rem]"
+              >
+                <option value="all">Todos</option>
+                <option value="appointments">Agendamentos</option>
+                <option value="clients">Clientes</option>
+                <option value="reports">Relatórios</option>
+              </select>
+            </label>
+            <label className="block text-sm font-medium text-zinc-800">
+              <span className="block leading-snug">De</span>
+              <input
+                type="date"
+                value={auditFrom}
+                onChange={(e) => setAuditFrom(e.target.value)}
+                className="mt-2 rounded-xl border border-zinc-300 px-3 py-2"
+              />
+            </label>
+            <label className="block text-sm font-medium text-zinc-800">
+              <span className="block leading-snug">Até</span>
+              <input
+                type="date"
+                value={auditTo}
+                onChange={(e) => setAuditTo(e.target.value)}
+                className="mt-2 rounded-xl border border-zinc-300 px-3 py-2"
+              />
+            </label>
+          </div>
+          {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
+          {!loading && audit.length === 0 ? (
+            <p className="text-sm text-zinc-500">Nenhum registro neste filtro.</p>
+          ) : null}
+          {!loading && audit.length > 0 ? (
+            <>
+              <ul className="max-h-[32rem] space-y-2 overflow-y-auto">
+                {audit.map((entry) => (
+                  <li key={entry.id} className="rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2.5 text-sm">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <span className="font-medium text-zinc-900">{entry.user_name}</span>
+                      <time className="text-xs text-zinc-500">{formatDateTime(entry.created_at)}</time>
+                    </div>
+                    <p className="mt-1 text-zinc-700">{entry.summary}</p>
+                  </li>
+                ))}
+              </ul>
+              {auditHasMore ? (
+                <button
+                  type="button"
+                  onClick={() => loadMoreAudit()}
+                  disabled={auditLoadingMore}
+                  className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60"
+                >
+                  {auditLoadingMore ? 'Carregando…' : 'Ver mais'}
+                </button>
+              ) : (
+                <p className="text-xs text-zinc-500">Fim da lista para este filtro.</p>
+              )}
+            </>
+          ) : null}
         </section>
       ) : null}
     </div>

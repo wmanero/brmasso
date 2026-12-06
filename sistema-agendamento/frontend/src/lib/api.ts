@@ -245,6 +245,19 @@ export const api = {
   monthSummary(token: string, year: number, month: number) {
     return request<MonthSummary>(`/reports/month-summary?year=${year}&month=${month}`, {}, token)
   },
+  async downloadAppointmentsExport(
+    token: string,
+    params: { year: number; month: number; therapist_id?: number; status?: Appointment['status'] },
+  ) {
+    const q = new URLSearchParams({
+      year: String(params.year),
+      month: String(params.month),
+    })
+    if (params.therapist_id != null) q.set('therapist_id', String(params.therapist_id))
+    if (params.status) q.set('status', params.status)
+    const fallback = `agendamentos-${params.year}-${String(params.month).padStart(2, '0')}.csv`
+    await downloadAuthenticatedFile(token, `/reports/appointments-export?${q.toString()}`, fallback)
+  },
   clientsReturnList(token: string, monthsWithoutVisit: number) {
     return request<ClientsReturnListResponse>(
       `/reports/clients-return?months_without_visit=${monthsWithoutVisit}`,
@@ -252,7 +265,22 @@ export const api = {
       token,
     )
   },
-  auditLogs(token: string, limit = 80) {
-    return request<AuditLogEntry[]>(`/audit-logs?limit=${limit}`, {}, token)
+  auditLogs(
+    token: string,
+    params: {
+      limit?: number
+      offset?: number
+      action_prefix?: string
+      from_date?: string
+      to_date?: string
+    } = {},
+  ) {
+    const q = new URLSearchParams()
+    q.set('limit', String(params.limit ?? 50))
+    if (params.offset != null && params.offset > 0) q.set('offset', String(params.offset))
+    if (params.action_prefix) q.set('action_prefix', params.action_prefix)
+    if (params.from_date) q.set('from_date', params.from_date)
+    if (params.to_date) q.set('to_date', params.to_date)
+    return request<AuditLogEntry[]>(`/audit-logs?${q.toString()}`, {}, token)
   },
 }

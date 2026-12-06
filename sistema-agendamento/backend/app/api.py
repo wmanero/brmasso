@@ -41,8 +41,13 @@ from app.schemas import (
     MonthSummary,
     ReturnListClient,
 )
-from app.audit import list_audit_logs, record_audit
-from app.reports import clients_return_list, month_summary
+from app.audit import list_audit_logs, normalize_action_prefix, record_audit
+from app.reports import (
+    appointments_export_csv,
+    appointments_in_month_query,
+    clients_return_list,
+    month_summary,
+)
 from app.services import (
     anamnesis_hints_for_client,
     create_weekly_appointment_series,
@@ -517,6 +522,49 @@ def get_month_summary(
     return month_summary(db, year=year, month=month)
 
 
+@router.get("/reports/appointments-export")
+def export_month_appointments_csv(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+    year: int = Query(..., ge=2000, le=2100),
+    month: int = Query(..., ge=1, le=12),
+    therapist_id: int | None = Query(default=None),
+    status: AppointmentStatus | None = Query(default=None),
+) -> Response:
+    rows = appointments_in_month_query(
+        db,
+        year=year,
+        month=month,
+        therapist_id=therapist_id,
+        status=status,
+    )
+    name_parts = [f"agendamentos-{year}-{month:02d}"]
+    if therapist_id is not None:
+        name_parts.append(f"profissional-{therapist_id}")
+    if status is not None:
+        name_parts.append(status.value)
+    filename = "-".join(name_parts) + ".csv"
+    record_audit(
+        db,
+        user=current_user,
+        action="reports.appointments_export",
+        summary=f"Exportou {len(rows)} agendamento(s) do mês em CSV",
+        details={
+            "year": year,
+            "month": month,
+            "therapist_id": therapist_id,
+            "status": status.value if status else None,
+            "count": len(rows),
+        },
+    )
+    db.commit()
+    return Response(
+        content=appointments_export_csv(rows).encode("utf-8-sig"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
 @router.get("/reports/clients-return", response_model=ClientsReturnListResponse)
 def get_clients_return_list(
     db: Session = Depends(get_db),
@@ -532,10 +580,28 @@ def get_clients_return_list(
 def get_audit_logs(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
-    limit: int = Query(default=80, ge=1, le=200),
+    limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
+    action_prefix: str | None = Query(default=None, max_length=64),
+    from_date: date | None = Query(default=None),
+    to_date: date | None = Query(default=None),
 ) -> list[AuditLogRead]:
-    return list_audit_logs(db, limit=limit, offset=offset)
+    prefix = normalize_action_prefix(action_prefix)
+    if action_prefix is not None and action_prefix.strip() and prefix is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Filtro de ação inválido")
+    if from_date is not None and to_date is not None and from_date > to_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="A data inicial deve ser anterior ou igual à data final",
+        )
+    return list_audit_logs(
+        db,
+        limit=limit,
+        offset=offset,
+        action_prefix=prefix,
+        from_date=from_date,
+        to_date=to_date,
+    )
 
 
 @router.get("/appointments", response_model=list[AppointmentRead])
@@ -569,7 +635,7 @@ def get_appointment(
 def create_appointment(
     payload: AppointmentCreate,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> AppointmentRead:
     client = db.get(Client, payload.client_id)
     if client is None:
@@ -589,6 +655,20 @@ def create_appointment(
         appt_data["calendar_color"] = therapist.calendar_color
     appointment = Appointment(**appt_data)
     db.add(appointment)
+    db.flush()
+    client_name = client.full_name
+    record_audit(
+        db,
+        user=current_user,
+        action="appointments.create",
+        summary=f"Agendou {client_name} em {appointment.starts_at.strftime('%d/%m/%Y %H:%M')}",
+        details={
+            "appointment_id": appointment.id,
+            "client_id": appointment.client_id,
+            "therapist_id": appointment.therapist_id,
+            "status": appointment.status.value,
+        },
+    )
     db.commit()
     db.refresh(appointment)
     loaded = db.scalar(
@@ -648,7 +728,7 @@ def update_appointment(
     appointment_id: int,
     payload: AppointmentUpdate,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> AppointmentRead:
     appointment = db.scalar(
         select(Appointment)
@@ -658,6 +738,8 @@ def update_appointment(
     if appointment is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agendamento não encontrado")
 
+    old_status = appointment.status
+    client_name = appointment.client.full_name if appointment.client else "Cliente"
     data = payload.model_dump(exclude_unset=True)
     if "client_id" in data and db.get(Client, data["client_id"]) is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
@@ -683,6 +765,38 @@ def update_appointment(
                 detail="Já existe agendamento neste horário para esta profissional",
             )
 
+    new_status = appointment.status
+    if "status" in data and new_status != old_status:
+        if new_status == AppointmentStatus.cancelled:
+            audit_action = "appointments.cancel"
+            audit_summary = f"Cancelou agendamento de {client_name}"
+        elif new_status == AppointmentStatus.completed:
+            audit_action = "appointments.complete"
+            audit_summary = f"Marcou como realizado: {client_name}"
+        elif new_status == AppointmentStatus.confirmed:
+            audit_action = "appointments.confirm"
+            audit_summary = f"Confirmou agendamento de {client_name}"
+        else:
+            audit_action = "appointments.update"
+            audit_summary = f"Alterou status do agendamento de {client_name}"
+    else:
+        audit_action = "appointments.update"
+        audit_summary = f"Editou agendamento de {client_name}"
+
+    record_audit(
+        db,
+        user=current_user,
+        action=audit_action,
+        summary=audit_summary,
+        details={
+            "appointment_id": appointment.id,
+            "client_id": appointment.client_id,
+            "therapist_id": appointment.therapist_id,
+            "old_status": old_status.value,
+            "new_status": new_status.value,
+            "fields": sorted(data.keys()),
+        },
+    )
     db.commit()
     db.refresh(appointment)
     return serialize_appointment_from_db(db, appointment)

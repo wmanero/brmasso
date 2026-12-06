@@ -118,6 +118,11 @@ export function AgendaPage() {
     setViewMode('week')
   }
 
+  function openDayView(day: Date) {
+    setFocusDate(startOfDay(day))
+    setViewMode('day')
+  }
+
   const byDay = useMemo(() => {
     const map = new Map<string, Appointment[]>()
     for (const day of days) {
@@ -250,9 +255,20 @@ export function AgendaPage() {
               key={day.toISOString()}
               className="flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm lg:p-3.5"
             >
-              <h3 className="border-b border-zinc-100 pb-2 text-sm font-semibold capitalize text-zinc-800 lg:text-base">
-                {formatDayLabel(day)}
-              </h3>
+              {viewMode === 'week' ? (
+                <button
+                  type="button"
+                  onClick={() => openDayView(day)}
+                  title="Ver agenda deste dia"
+                  className="w-full border-b border-zinc-100 pb-2 text-left text-sm font-semibold capitalize text-zinc-800 transition hover:text-violet-800 lg:text-base"
+                >
+                  {formatDayLabel(day)}
+                </button>
+              ) : (
+                <h3 className="border-b border-zinc-100 pb-2 text-sm font-semibold capitalize text-zinc-800 lg:text-base">
+                  {formatDayLabel(day)}
+                </h3>
+              )}
               {items.length === 0 ? (
                 <p className="mt-3 text-sm text-zinc-400">Sem agendamentos</p>
               ) : (

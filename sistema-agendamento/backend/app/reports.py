@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import csv
+import io
 from calendar import monthrange
 from datetime import date, datetime, timedelta
 
@@ -7,6 +9,13 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import Appointment, AppointmentStatus, Client, UserRole
+
+_STATUS_CSV_LABELS: dict[AppointmentStatus, str] = {
+    AppointmentStatus.scheduled: "Agendado",
+    AppointmentStatus.confirmed: "Confirmado",
+    AppointmentStatus.completed: "Realizado",
+    AppointmentStatus.cancelled: "Cancelado",
+}
 
 
 def month_range(year: int, month: int) -> tuple[datetime, datetime]:
@@ -138,3 +147,60 @@ def clients_return_list(
             }
         )
     return out
+
+
+def appointments_in_month_query(
+    db: Session,
+    *,
+    year: int,
+    month: int,
+    therapist_id: int | None = None,
+    status: AppointmentStatus | None = None,
+) -> list[Appointment]:
+    start, end = month_range(year, month)
+    stmt = (
+        select(Appointment)
+        .where(Appointment.starts_at >= start, Appointment.starts_at <= end)
+        .options(joinedload(Appointment.client), joinedload(Appointment.therapist))
+        .order_by(Appointment.starts_at.asc())
+    )
+    if therapist_id is not None:
+        stmt = stmt.where(Appointment.therapist_id == therapist_id)
+    if status is not None:
+        stmt = stmt.where(Appointment.status == status)
+    return list(db.scalars(stmt).all())
+
+
+def appointments_export_csv(appointments: list[Appointment]) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, delimiter=";", lineterminator="\r\n")
+    writer.writerow(
+        [
+            "Data",
+            "Hora",
+            "Cliente",
+            "Profissional",
+            "Serviço",
+            "Duração (min)",
+            "Status",
+            "Observações",
+        ]
+    )
+    for appt in appointments:
+        starts = appt.starts_at
+        client_name = appt.client.full_name if appt.client else ""
+        therapist_name = appt.therapist.full_name if appt.therapist else ""
+        notes = (appt.notes or "").replace("\r\n", " ").replace("\n", " ")
+        writer.writerow(
+            [
+                starts.strftime("%d/%m/%Y"),
+                starts.strftime("%H:%M"),
+                client_name,
+                therapist_name,
+                appt.service_name,
+                appt.duration_minutes,
+                _STATUS_CSV_LABELS.get(appt.status, appt.status.value),
+                notes,
+            ]
+        )
+    return buffer.getvalue()

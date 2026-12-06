@@ -181,6 +181,23 @@ Se `crontab` não existir: `sudo apt install -y cron && sudo systemctl enable --
 
 Log do agendamento: `backups/cron.log`. Restore (com cuidado, em janela de manutenção): ver `infra/DEPLOY_OCI.md` seção restore — mesmo formato `gunzip | psql`.
 
+### Retenção da auditoria (`audit_logs`)
+
+Script: `scripts/prune-audit-logs.sh` — apaga registros com **mais de 12 meses** (ajuste com `AUDIT_RETENTION_MONTHS`).
+
+Teste manual (na VM):
+
+```bash
+~/brmasso/sistema-agendamento/scripts/prune-audit-logs.sh
+```
+
+Cron sugerido (semanal, domingo 02:15):
+
+```bash
+# br-agendamento auditoria (retém ~12 meses em audit_logs)
+15 2 * * 0 /home/ubuntu/brmasso/sistema-agendamento/scripts/prune-audit-logs.sh >> /home/ubuntu/brmasso/sistema-agendamento/backups/cron.log 2>&1
+```
+
 ---
 
 ## Checklist rápido
@@ -191,3 +208,4 @@ Log do agendamento: `backups/cron.log`. Restore (com cuidado, em janela de manut
 - [ ] Nunca `down -v` em produção
 - [ ] `curl …/api/v1/health` OK e login no app testado após mudanças grandes
 - [ ] Backup diário ativo (`crontab -l` com `backup-postgres.sh`)
+- [ ] Retenção de auditoria (`crontab -l` com `prune-audit-logs.sh`, opcional)
