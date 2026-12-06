@@ -1,4 +1,12 @@
-import type { Anamnesis, Appointment, Client, ClientImportResult, Service, User } from '../types'
+import type {
+  Anamnesis,
+  Appointment,
+  AppointmentSeriesResult,
+  Client,
+  ClientImportResult,
+  Service,
+  User,
+} from '../types'
 
 const API_PREFIX = import.meta.env.VITE_API_PREFIX ?? '/api/v1'
 
@@ -69,6 +77,9 @@ export const api = {
   },
   clients(token: string) {
     return request<Client[]>('/clients', {}, token)
+  },
+  recentClients(token: string, limit = 8) {
+    return request<Client[]>(`/clients/recent?limit=${limit}`, {}, token)
   },
   createClient(token: string, payload: Omit<Client, 'id' | 'created_at'>) {
     return request<Client>('/clients', { method: 'POST', body: JSON.stringify(payload) }, token)
@@ -147,6 +158,18 @@ export const api = {
     payload: Omit<Appointment, 'id' | 'client_name' | 'client_phone' | 'therapist_name' | 'therapist_color'>,
   ) {
     return request<Appointment>('/appointments', { method: 'POST', body: JSON.stringify(payload) }, token)
+  },
+  createAppointmentSeries(
+    token: string,
+    payload: Omit<Appointment, 'id' | 'client_name' | 'client_phone' | 'therapist_name' | 'therapist_color'> & {
+      weekly_occurrences: number
+    },
+  ) {
+    return request<AppointmentSeriesResult>(
+      '/appointments/series',
+      { method: 'POST', body: JSON.stringify(payload) },
+      token,
+    )
   },
   appointment(token: string, id: number) {
     return request<Appointment>(`/appointments/${id}`, {}, token)

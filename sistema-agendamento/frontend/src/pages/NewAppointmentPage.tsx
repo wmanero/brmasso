@@ -1,24 +1,30 @@
 import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { AppointmentColorField } from '../components/AppointmentColorField'
+import { ClientSearchField } from '../components/ClientSearchField'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
 import { ServiceSelect } from '../components/ServiceSelect'
 import { datetimeLocalFieldToApi } from '../lib/datetime'
 import type { AppointmentStatus, Client, Service, User } from '../types'
-import { Link } from 'react-router-dom'
 
 export function NewAppointmentPage() {
   const { token } = useAuth()
   const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const preselectedClientId = searchParams.get('client_id') ?? ''
   const [clients, setClients] = useState<Client[]>([])
+  const [recentClients, setRecentClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
+  const [repeatWeekly, setRepeatWeekly] = useState(false)
+  const [weeklyOccurrences, setWeeklyOccurrences] = useState(4)
   const [form, setForm] = useState({
-    client_id: '',
+    client_id: preselectedClientId,
     therapist_id: '',
     service_name: '',
     starts_at: '',
@@ -30,8 +36,14 @@ export function NewAppointmentPage() {
 
   useEffect(() => {
     if (!token) return
-    Promise.all([api.clients(token), api.therapists(token), api.services(token)]).then(([c, t, s]) => {
+    Promise.all([
+      api.clients(token),
+      api.recentClients(token),
+      api.therapists(token),
+      api.services(token),
+    ]).then(([c, recent, t, s]) => {
       setClients(c)
+      setRecentClients(recent)
       setTherapists(t)
       setServices(s)
     })
@@ -41,17 +53,37 @@ export function NewAppointmentPage() {
     event.preventDefault()
     if (!token) return
     setError('')
+    setInfo('')
+    if (!form.client_id) {
+      setError('Selecione um cliente na lista')
+      return
+    }
+    const payload = {
+      client_id: Number(form.client_id),
+      therapist_id: Number(form.therapist_id),
+      service_name: form.service_name.trim(),
+      starts_at: datetimeLocalFieldToApi(form.starts_at),
+      duration_minutes: Number(form.duration_minutes),
+      status: form.status,
+      notes: form.notes.trim() || null,
+      calendar_color: form.calendar_color,
+    }
     try {
-      await api.createAppointment(token, {
-        client_id: Number(form.client_id),
-        therapist_id: Number(form.therapist_id),
-        service_name: form.service_name.trim(),
-        starts_at: datetimeLocalFieldToApi(form.starts_at),
-        duration_minutes: Number(form.duration_minutes),
-        status: form.status,
-        notes: form.notes.trim() || null,
-        calendar_color: form.calendar_color,
-      })
+      if (repeatWeekly) {
+        const result = await api.createAppointmentSeries(token, {
+          ...payload,
+          weekly_occurrences: weeklyOccurrences,
+        })
+        if (result.skipped.length > 0) {
+          setInfo(
+            `${result.created.length} agendamento(s) criado(s). ${result.skipped.length} semana(s) ignorada(s) por conflito de horario.`,
+          )
+          window.setTimeout(() => navigate('/'), 2200)
+          return
+        }
+      } else {
+        await api.createAppointment(token, payload)
+      }
       navigate('/')
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erro ao agendar')
@@ -69,22 +101,15 @@ export function NewAppointmentPage() {
         onSubmit={handleSubmit}
         className="grid grid-cols-1 gap-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:max-w-4xl lg:gap-6 lg:p-8"
       >
-        <label className="block text-sm">
-          Cliente
-          <select
+        <div className="sm:col-span-2">
+          <ClientSearchField
             required
+            clients={clients}
+            recentClients={recentClients}
             value={form.client_id}
-            onChange={(e) => setForm((f) => ({ ...f, client_id: e.target.value }))}
-            className="field-select mt-1"
-          >
-            <option value="">Selecione</option>
-            {clients.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.full_name}
-              </option>
-            ))}
-          </select>
-        </label>
+            onChange={(client_id) => setForm((f) => ({ ...f, client_id }))}
+          />
+        </div>
 
         <label className="block text-sm">
           Profissional
@@ -141,15 +166,47 @@ export function NewAppointmentPage() {
           Duracao (min)
           <input
             type="number"
-            min={15}
-            max={240}
-            step={15}
+            min={1}
             required
             value={form.duration_minutes}
             onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
             className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
           />
+          <span className="mt-1 block text-xs text-zinc-500">
+            Valor livre; ao escolher o servico, a duracao padrao so preenche como sugestao.
+          </span>
         </label>
+
+        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:col-span-2">
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              checked={repeatWeekly}
+              onChange={(e) => setRepeatWeekly(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-zinc-300"
+            />
+            <span className="text-sm">
+              <span className="font-medium text-zinc-900">Repetir semanalmente</span>
+              <span className="mt-0.5 block text-zinc-600">
+                Mesmo dia e horario nas proximas semanas (ex.: toda terca as 15h).
+              </span>
+            </span>
+          </label>
+          {repeatWeekly ? (
+            <label className="mt-3 block text-sm">
+              Quantas sessoes (inclui a primeira)
+              <input
+                type="number"
+                min={2}
+                max={26}
+                required
+                value={weeklyOccurrences}
+                onChange={(e) => setWeeklyOccurrences(Number(e.target.value))}
+                className="mt-1 w-full max-w-[8rem] rounded-xl border border-zinc-300 px-3 py-2"
+              />
+            </label>
+          ) : null}
+        </div>
 
         <AppointmentColorField
           className="sm:col-span-2"
@@ -167,17 +224,14 @@ export function NewAppointmentPage() {
           />
         </label>
 
-        {error ? (
-          <p className="text-sm text-red-600 sm:col-span-2">
-            {error}
-          </p>
-        ) : null}
+        {info ? <p className="text-sm text-green-700 sm:col-span-2">{info}</p> : null}
+        {error ? <p className="text-sm text-red-600 sm:col-span-2">{error}</p> : null}
 
         <button
           type="submit"
           className="w-full rounded-xl bg-violet-700 py-3 text-base font-semibold text-white sm:col-span-2 lg:max-w-sm"
         >
-          Confirmar agendamento
+          {repeatWeekly ? 'Confirmar serie de agendamentos' : 'Confirmar agendamento'}
         </button>
       </form>
     </div>

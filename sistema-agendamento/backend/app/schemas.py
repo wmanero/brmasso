@@ -140,10 +140,24 @@ class AppointmentCreate(BaseModel):
     therapist_id: int
     service_name: str = Field(min_length=2, max_length=120)
     starts_at: datetime
-    duration_minutes: int = Field(default=60, ge=15, le=240)
+    duration_minutes: int = Field(default=60, ge=1, le=9999)
     status: AppointmentStatus = AppointmentStatus.scheduled
     notes: str | None = None
     calendar_color: str | None = Field(default=None, min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
+
+
+class AppointmentSeriesCreate(AppointmentCreate):
+    weekly_occurrences: int = Field(ge=2, le=26)
+
+
+class AppointmentSeriesSkip(BaseModel):
+    starts_at: datetime
+    message: str
+
+
+class AppointmentSeriesResult(BaseModel):
+    created: list["AppointmentRead"]
+    skipped: list[AppointmentSeriesSkip]
 
 
 class AppointmentUpdate(BaseModel):
@@ -151,7 +165,7 @@ class AppointmentUpdate(BaseModel):
     therapist_id: int | None = None
     service_name: str | None = Field(default=None, min_length=2, max_length=120)
     starts_at: datetime | None = None
-    duration_minutes: int | None = Field(default=None, ge=15, le=240)
+    duration_minutes: int | None = Field(default=None, ge=1, le=9999)
     status: AppointmentStatus | None = None
     notes: str | None = None
     calendar_color: str | None = Field(default=None, min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
@@ -173,3 +187,6 @@ class AppointmentRead(BaseModel):
     therapist_name: str | None = None
     therapist_color: str | None = None
     calendar_color: str | None = None
+
+
+AppointmentSeriesResult.model_rebuild()

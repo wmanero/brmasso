@@ -16,6 +16,8 @@ from app.schemas import (
     AnamnesisRead,
     AppointmentCreate,
     AppointmentRead,
+    AppointmentSeriesCreate,
+    AppointmentSeriesResult,
     AppointmentUpdate,
     ChangePasswordRequest,
     ClientCreate,
@@ -30,7 +32,13 @@ from app.schemas import (
     UserProfileUpdate,
     UserRead,
 )
-from app.services import find_therapist_conflict, list_appointments_in_range, serialize_appointment
+from app.services import (
+    create_weekly_appointment_series,
+    find_therapist_conflict,
+    list_appointments_in_range,
+    list_recent_clients,
+    serialize_appointment,
+)
 
 router = APIRouter()
 
@@ -191,6 +199,15 @@ def get_clients(
     _: User = Depends(get_current_user),
 ) -> list[Client]:
     return list(db.scalars(select(Client).order_by(Client.full_name)).all())
+
+
+@router.get("/clients/recent", response_model=list[ClientRead])
+def get_recent_clients(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    limit: int = Query(default=8, ge=1, le=20),
+) -> list[Client]:
+    return list_recent_clients(db, limit=limit)
 
 
 @router.post("/clients", response_model=ClientRead, status_code=status.HTTP_201_CREATED)
@@ -385,6 +402,37 @@ def create_appointment(
     )
     assert loaded is not None
     return serialize_appointment(loaded)
+
+
+@router.post("/appointments/series", response_model=AppointmentSeriesResult, status_code=status.HTTP_201_CREATED)
+def create_appointment_series(
+    payload: AppointmentSeriesCreate,
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+) -> AppointmentSeriesResult:
+    client = db.get(Client, payload.client_id)
+    if client is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+    therapist = db.get(User, payload.therapist_id)
+    if therapist is None or not therapist.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional nao encontrado")
+
+    base = AppointmentCreate(**payload.model_dump(exclude={"weekly_occurrences"}))
+    created_rows, skipped = create_weekly_appointment_series(
+        db,
+        base,
+        payload.weekly_occurrences,
+        therapist,
+    )
+    if not created_rows:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Nenhum horario da serie pôde ser criado (todos em conflito)",
+        )
+    return AppointmentSeriesResult(
+        created=[serialize_appointment(row) for row in created_rows],
+        skipped=skipped,
+    )
 
 
 @router.patch("/appointments/{appointment_id}", response_model=AppointmentRead)

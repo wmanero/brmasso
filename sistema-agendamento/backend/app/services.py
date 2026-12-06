@@ -9,7 +9,7 @@ from app.core.config import get_settings
 from app.core.datetime_utils import coerce_for_compare, to_clinic_naive
 from app.core.security import get_password_hash
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
-from app.schemas import AppointmentRead
+from app.schemas import AppointmentCreate, AppointmentRead, AppointmentSeriesSkip
 
 
 def ensure_seed_users(db: Session) -> None:
@@ -142,6 +142,81 @@ def serialize_appointment(appointment: Appointment) -> AppointmentRead:
         therapist_color=appointment.therapist.calendar_color if appointment.therapist else None,
         calendar_color=resolve_appointment_calendar_color(appointment),
     )
+
+
+def list_recent_clients(db: Session, limit: int = 8) -> list[Client]:
+    last_by_client = (
+        select(
+            Appointment.client_id.label("client_id"),
+            func.max(Appointment.starts_at).label("last_at"),
+        )
+        .where(Appointment.status != AppointmentStatus.cancelled)
+        .group_by(Appointment.client_id)
+        .subquery()
+    )
+    stmt = (
+        select(Client)
+        .join(last_by_client, Client.id == last_by_client.c.client_id)
+        .order_by(last_by_client.c.last_at.desc())
+        .limit(limit)
+    )
+    return list(db.scalars(stmt).all())
+
+
+def create_weekly_appointment_series(
+    db: Session,
+    payload: AppointmentCreate,
+    weekly_occurrences: int,
+    therapist: User,
+) -> tuple[list[Appointment], list[AppointmentSeriesSkip]]:
+    created: list[Appointment] = []
+    skipped: list[AppointmentSeriesSkip] = []
+    base_data = payload.model_dump()
+    first_start = to_clinic_naive(payload.starts_at)
+    calendar_color = base_data.get("calendar_color") or therapist.calendar_color
+
+    for index in range(weekly_occurrences):
+        slot_start = first_start + timedelta(weeks=index)
+        conflict = find_therapist_conflict(
+            db,
+            payload.therapist_id,
+            slot_start,
+            payload.duration_minutes,
+        )
+        if conflict is not None:
+            skipped.append(
+                AppointmentSeriesSkip(
+                    starts_at=slot_start,
+                    message="Horario ocupado para esta profissional",
+                )
+            )
+            continue
+
+        appointment = Appointment(
+            **{
+                **base_data,
+                "starts_at": slot_start,
+                "calendar_color": calendar_color,
+            }
+        )
+        db.add(appointment)
+        created.append(appointment)
+
+    if created:
+        db.commit()
+        for appointment in created:
+            db.refresh(appointment)
+        ids = [a.id for a in created]
+        loaded = db.scalars(
+            select(Appointment)
+            .where(Appointment.id.in_(ids))
+            .options(joinedload(Appointment.client), joinedload(Appointment.therapist))
+            .order_by(Appointment.starts_at.asc())
+        ).all()
+        return list(loaded), skipped
+
+    db.rollback()
+    return [], skipped
 
 
 def list_appointments_in_range(

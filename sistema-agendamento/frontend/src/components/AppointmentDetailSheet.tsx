@@ -255,9 +255,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 Duracao (min)
                 <input
                   type="number"
-                  min={15}
-                  max={240}
-                  step={15}
+                  min={1}
                   required
                   value={form.duration_minutes}
                   onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
@@ -317,6 +315,16 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                   >
                     Editar
                   </button>
+                  {appointment.status === 'scheduled' ? (
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => patchStatus('confirmed')}
+                      className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800"
+                    >
+                      Confirmar
+                    </button>
+                  ) : null}
                   <button
                     type="button"
                     disabled={busy}

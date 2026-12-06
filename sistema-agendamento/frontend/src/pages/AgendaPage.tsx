@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
+import { AppointmentQuickActions } from '../components/AppointmentQuickActions'
 import { WhatsAppConfirmButton } from '../components/WhatsAppConfirmButton'
 import { canSendAppointmentWhatsApp } from '../lib/whatsapp'
 import { useAuth } from '../context/AuthContext'
@@ -135,7 +136,7 @@ export function AgendaPage() {
 
   function handleUpdated(appt: Appointment) {
     setAppointments((list) => list.map((item) => (item.id === appt.id ? appt : item)))
-    reload()
+    setSelected((current) => (current?.id === appt.id ? appt : current))
   }
 
   return (
@@ -255,6 +256,7 @@ export function AgendaPage() {
                         <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>
                         <p className="mt-0.5 break-words text-xs leading-snug text-zinc-500">{appt.therapist_name}</p>
                       </button>
+                      <AppointmentQuickActions appointment={appt} onUpdated={handleUpdated} />
                       {canSendAppointmentWhatsApp(appt, user?.id) ? (
                         <div className="border-t border-zinc-100 px-3 pb-3 pt-2">
                           <WhatsAppConfirmButton

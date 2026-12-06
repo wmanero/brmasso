@@ -1,6 +1,6 @@
 import type { FormEvent } from 'react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { formatBirthdayDayMonth, turningAge } from '../lib/birthday'
@@ -128,6 +128,15 @@ export function ClientDetailPage() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-xl font-semibold text-zinc-900 lg:text-2xl">{client.full_name}</h1>
+        <Link
+          to={`/novo-agendamento?client_id=${client.id}`}
+          className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-medium text-white"
+        >
+          Agendar
+        </Link>
+      </div>
       <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 xl:gap-10">
         <div className="space-y-5">
           <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6">

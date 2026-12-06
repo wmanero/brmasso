@@ -77,3 +77,13 @@ export type Appointment = {
   therapist_color?: string | null
   calendar_color?: string | null
 }
+
+export type AppointmentSeriesSkip = {
+  starts_at: string
+  message: string
+}
+
+export type AppointmentSeriesResult = {
+  created: Appointment[]
+  skipped: AppointmentSeriesSkip[]
+}
