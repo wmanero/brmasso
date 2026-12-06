@@ -38,7 +38,7 @@ export function ServicesPage() {
   }
 
   useEffect(() => {
-    load().catch(() => setError('Nao foi possivel carregar servicos'))
+    load().catch(() => setError('Não foi possível carregar serviços'))
   }, [token, showInactive])
 
   function resetForm() {
@@ -78,26 +78,26 @@ export function ServicesPage() {
     try {
       if (editingId) {
         await api.updateService(token, editingId, payload)
-        setMessage('Servico atualizado')
+        setMessage('Serviço atualizado')
       } else {
         await api.createService(token, payload)
-        setMessage('Servico cadastrado')
+        setMessage('Serviço cadastrado')
       }
       resetForm()
       setShowForm(false)
       await load()
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Erro ao salvar servico')
+      setError(err instanceof ApiError ? err.message : 'Erro ao salvar serviço')
     }
   }
 
   async function handleDeactivate(service: Service) {
     if (!token) return
-    if (!window.confirm(`Desativar "${service.title}"? Nao aparecera em novos agendamentos.`)) return
+    if (!window.confirm(`Desativar "${service.title}"? Não aparecerá em novos agendamentos.`)) return
     setError('')
     try {
       await api.deleteService(token, service.id)
-      setMessage('Servico desativado')
+      setMessage('Serviço desativado')
       if (editingId === service.id) {
         resetForm()
         setShowForm(false)
@@ -113,7 +113,7 @@ export function ServicesPage() {
     setError('')
     try {
       await api.updateService(token, service.id, { is_active: true })
-      setMessage('Servico reativado')
+      setMessage('Serviço reativado')
       await load()
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erro ao reativar')
@@ -128,15 +128,15 @@ export function ServicesPage() {
     <div className="space-y-5 lg:space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold lg:text-2xl">Servicos</h2>
-          <p className="mt-1 text-sm text-zinc-600 lg:text-base">Lista usada no formulario de agendamento</p>
+          <h2 className="text-xl font-semibold lg:text-2xl">Serviços</h2>
+          <p className="mt-1 text-sm text-zinc-600 lg:text-base">Lista usada no formulário de agendamento</p>
         </div>
         <button
           type="button"
           onClick={() => (showForm && !editingId ? setShowForm(false) : startCreate())}
           className="rounded-xl bg-violet-700 px-4 py-2 text-sm font-medium text-white"
         >
-          {showForm && !editingId ? 'Fechar' : 'Novo servico'}
+          {showForm && !editingId ? 'Fechar' : 'Novo serviço'}
         </button>
       </div>
 
@@ -152,9 +152,9 @@ export function ServicesPage() {
 
       {showForm ? (
         <form onSubmit={handleSubmit} className="space-y-3 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:max-w-lg lg:p-6">
-          <h3 className="font-semibold text-zinc-900">{editingId ? 'Editar servico' : 'Novo servico'}</h3>
+          <h3 className="font-semibold text-zinc-900">{editingId ? 'Editar serviço' : 'Novo serviço'}</h3>
           <label className="block text-sm">
-            Nome do servico
+            Nome do serviço
             <input
               required
               value={form.title}
@@ -178,7 +178,7 @@ export function ServicesPage() {
             </select>
           </label>
           <label className="block text-sm">
-            Duracao padrao (min)
+            Duração padrão (min)
             <input
               type="number"
               min={1}
@@ -213,7 +213,7 @@ export function ServicesPage() {
           ) : null}
           <div className="flex flex-wrap gap-2 pt-1">
             <button type="submit" className="rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-semibold text-white">
-              {editingId ? 'Salvar alteracoes' : 'Cadastrar'}
+              {editingId ? 'Salvar alterações' : 'Cadastrar'}
             </button>
             <button
               type="button"

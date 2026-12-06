@@ -67,7 +67,7 @@ export function ServiceSelect({
       ))}
       {groups.length === 0 ? (
         <option value="" disabled>
-          Nenhum servico cadastrado
+          Nenhum serviço cadastrado
         </option>
       ) : null}
     </select>

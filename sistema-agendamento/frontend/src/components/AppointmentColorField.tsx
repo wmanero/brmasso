@@ -21,7 +21,7 @@ export function AppointmentColorField({ value, onChange, className = '' }: Props
           onChange={(e) => onChange(e.target.value)}
           pattern="^#[0-9A-Fa-f]{6}$"
           className="flex-1 rounded-xl border border-zinc-300 px-3 py-2 font-mono text-sm uppercase"
-          aria-label="Codigo hexadecimal da cor"
+          aria-label="Código hexadecimal da cor"
         />
         <span
           className="h-10 w-10 shrink-0 rounded-full border border-zinc-200"

@@ -27,7 +27,7 @@ export function LoginPage() {
     try {
       await login(email.trim(), password)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Nao foi possivel entrar')
+      setError(err instanceof ApiError ? err.message : 'Não foi possível entrar')
     } finally {
       setSubmitting(false)
     }

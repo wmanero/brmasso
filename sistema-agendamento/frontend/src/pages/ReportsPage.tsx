@@ -10,7 +10,7 @@ type Tab = 'month' | 'return' | 'audit'
 const MONTH_NAMES = [
   'Janeiro',
   'Fevereiro',
-  'Marco',
+  'Março',
   'Abril',
   'Maio',
   'Junho',
@@ -59,7 +59,7 @@ export function ReportsPage() {
     api
       .monthSummary(token, year, month)
       .then(setSummary)
-      .catch(() => setError('Nao foi possivel carregar o resumo do mes'))
+      .catch(() => setError('Não foi possível carregar o resumo do mês'))
       .finally(() => setLoading(false))
   }, [token, year, month])
 
@@ -70,7 +70,7 @@ export function ReportsPage() {
     api
       .clientsReturnList(token, monthsAway)
       .then(setReturnList)
-      .catch(() => setError('Nao foi possivel carregar a lista de retorno'))
+      .catch(() => setError('Não foi possível carregar a lista de retorno'))
       .finally(() => setLoading(false))
   }, [token, monthsAway])
 
@@ -81,7 +81,7 @@ export function ReportsPage() {
     api
       .auditLogs(token)
       .then(setAudit)
-      .catch(() => setError('Nao foi possivel carregar o historico'))
+      .catch(() => setError('Não foi possível carregar o histórico'))
       .finally(() => setLoading(false))
   }, [token])
 
@@ -94,13 +94,13 @@ export function ReportsPage() {
   return (
     <div className="space-y-5 lg:max-w-4xl">
       <div>
-        <h2 className="text-xl font-semibold lg:text-2xl">Relatorios</h2>
-        <p className="mt-1 text-sm text-zinc-600">Resumo mensal, clientes para retorno e registro de acoes.</p>
+        <h2 className="text-xl font-semibold lg:text-2xl">Relatórios</h2>
+        <p className="mt-1 text-sm text-zinc-600">Resumo mensal, clientes para retorno e registro de ações.</p>
       </div>
 
       <div className="flex flex-wrap gap-2">
         <button type="button" className={tabBtn(tab === 'month')} onClick={() => setTab('month')}>
-          Resumo do mes
+          Resumo do mês
         </button>
         <button type="button" className={tabBtn(tab === 'return')} onClick={() => setTab('return')}>
           Lista de retorno
@@ -116,7 +116,7 @@ export function ReportsPage() {
       {tab === 'month' && !loading ? (
         <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
           <label className="block text-sm font-medium text-zinc-800">
-            <span className="block leading-snug">Mes de referencia</span>
+            <span className="block leading-snug">Mês de referência</span>
             <input
               type="month"
               value={monthValue}
@@ -129,8 +129,8 @@ export function ReportsPage() {
             <>
               <h3 className="text-lg font-semibold text-zinc-900">{monthLabel}</h3>
               <p className="text-sm text-zinc-600">
-                Agendamentos com data neste mes: <strong>{summary.total_appointments}</strong> · Aniversariantes
-                cadastrados no mes: <strong>{summary.birthdays_in_month}</strong>
+                Agendamentos com data neste mês: <strong>{summary.total_appointments}</strong> · Aniversariantes
+                cadastrados no mês: <strong>{summary.birthdays_in_month}</strong>
               </p>
 
               <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -183,19 +183,19 @@ export function ReportsPage() {
             >
               {[1, 2, 3, 4, 6, 12].map((n) => (
                 <option key={n} value={n}>
-                  {n} {n === 1 ? 'mes' : 'meses'}
+                  {n} {n === 1 ? 'mês' : 'meses'}
                 </option>
               ))}
             </select>
           </label>
           <p className="text-sm text-zinc-600">
-            Clientes sem visita realizada no periodo e sem agendamento futuro (agendado/confirmado). Quem nunca teve
-            sessao realizada tambem aparece.
+            Clientes sem visita realizada no período e sem agendamento futuro (agendado/confirmado). Quem nunca teve
+            sessão realizada também aparece.
           </p>
 
           {returnList && returnList.clients.length === 0 ? (
             <p className="rounded-xl border border-dashed border-zinc-200 bg-zinc-50 px-4 py-8 text-center text-sm text-zinc-600">
-              Nenhum cliente neste criterio.
+              Nenhum cliente neste critério.
             </p>
           ) : null}
 
@@ -212,7 +212,7 @@ export function ReportsPage() {
                       {c.never_completed
                         ? 'Nunca teve atendimento realizado'
                         : c.last_completed_at
-                          ? `Ultimo realizado: ${formatDateTime(c.last_completed_at)}`
+                          ? `Último realizado: ${formatDateTime(c.last_completed_at)}`
                           : ''}
                       {c.days_since_last_visit != null && !c.never_completed
                         ? ` (${c.days_since_last_visit} dias)`
@@ -235,7 +235,7 @@ export function ReportsPage() {
       {tab === 'audit' && !loading ? (
         <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
           <p className="mb-3 text-sm text-zinc-600">
-            Registro das acoes mais relevantes (importacao, exportacao, exclusao de clientes, series de agendamento).
+            Registro das ações mais relevantes (importação, exportação, exclusão de clientes, séries de agendamento).
           </p>
           {audit.length === 0 ? (
             <p className="text-sm text-zinc-500">Nenhum registro ainda.</p>

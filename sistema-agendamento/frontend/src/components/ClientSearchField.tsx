@@ -118,7 +118,7 @@ export function ClientSearchField({ clients, recentClients, value, onChange, req
             <li className="px-3 py-3 text-sm text-zinc-500">Nenhum cliente encontrado</li>
           ) : (
             <>
-              {renderSection('Ultimos clientes', filteredRecent)}
+              {renderSection('Últimos clientes', filteredRecent)}
               {renderSection(
                 filteredRecent.length > 0 ? 'Todos os clientes' : 'Clientes',
                 filteredOthers,

@@ -28,7 +28,7 @@ export function BirthdaysPage() {
     api
       .clientBirthdays(token, month)
       .then(setClients)
-      .catch(() => setError('Nao foi possivel carregar aniversariantes'))
+      .catch(() => setError('Não foi possível carregar aniversariantes'))
       .finally(() => setLoading(false))
   }, [token, month])
 
@@ -37,7 +37,7 @@ export function BirthdaysPage() {
       <div>
         <h2 className="text-xl font-semibold lg:text-2xl">Aniversariantes</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-          Clientes com data de nascimento cadastrada — ideal para promocoes e contato de adesao
+          Clientes com data de nascimento cadastrada — ideal para promoções e contato de adesão
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export function BirthdaysPage() {
                   {age !== null ? (
                     <p className="text-xs text-violet-800">Completa {age} anos em {referenceYear}</p>
                   ) : (
-                    <p className="text-xs text-zinc-500">Aniversario em {formatBirthdayDayMonth(bday)}</p>
+                    <p className="text-xs text-zinc-500">Aniversário em {formatBirthdayDayMonth(bday)}</p>
                   )}
                 </div>
               </Link>

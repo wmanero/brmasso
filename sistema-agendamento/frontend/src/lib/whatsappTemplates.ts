@@ -5,46 +5,46 @@ export const WHATSAPP_TEMPLATE_VARIABLES: { key: string; label: string }[] = [
   { key: 'primeiro_nome', label: 'Primeiro nome do cliente' },
   { key: 'nome_cliente', label: 'Nome completo do cliente' },
   { key: 'data', label: 'Data por extenso' },
-  { key: 'horario', label: 'Horario' },
-  { key: 'servico', label: 'Servico' },
-  { key: 'duracao', label: 'Duracao em minutos' },
+  { key: 'horario', label: 'Horário' },
+  { key: 'servico', label: 'Serviço' },
+  { key: 'duracao', label: 'Duração em minutos' },
   { key: 'profissional', label: 'Nome da profissional' },
   { key: 'whatsapp_profissional', label: 'WhatsApp da profissional' },
-  { key: 'rodape_contato', label: 'Frase de contato (confirmacao)' },
+  { key: 'rodape_contato', label: 'Frase de contato (confirmação)' },
   { key: 'assinatura', label: 'Assinatura (nome da profissional)' },
 ]
 
 export const DEFAULT_WHATSAPP_TEMPLATES: WhatsAppTemplates = {
-  confirmation: `Ola, {{primeiro_nome}}! Tudo bem?
+  confirmation: `Olá, {{primeiro_nome}}! Tudo bem?
 
 Confirmamos seu agendamento no Espaço Bárbara Rodrigues:
 
 Data: {{data}}
-Horario: {{horario}}
-Servico: {{servico}}
-Duracao: {{duracao}} min
+Horário: {{horario}}
+Serviço: {{servico}}
+Duração: {{duracao}} min
 Profissional: {{profissional}}
 
 {{rodape_contato}}
 
 {{assinatura}}`,
-  reminder: `Ola, {{primeiro_nome}}! Passando para lembrar do seu atendimento:
+  reminder: `Olá, {{primeiro_nome}}! Passando para lembrar do seu atendimento:
 
-{{data}} as {{horario}}
-Servico: {{servico}}
+{{data}} às {{horario}}
+Serviço: {{servico}}
 Profissional: {{profissional}}
 
-Ate breve!
+Até breve!
 {{assinatura}}`,
-  cancellation: `Ola, {{primeiro_nome}}.
+  cancellation: `Olá, {{primeiro_nome}}.
 
 Informamos que seu agendamento abaixo foi cancelado:
 
-{{data}} as {{horario}}
-Servico: {{servico}}
+{{data}} às {{horario}}
+Serviço: {{servico}}
 Profissional: {{profissional}}
 
-Qualquer duvida, estou a disposicao.
+Qualquer dúvida, estou à disposição.
 {{assinatura}}`,
 }
 
@@ -76,8 +76,8 @@ export function buildTemplateVariables(
   const { date, time } = formatAppointmentDateTime(appointment.starts_at)
   const wa = therapistWhatsappDisplay?.trim() || ''
   const rodape = wa
-    ? `Qualquer duvida, fale comigo no WhatsApp ${wa}.`
-    : 'Qualquer duvida, estou a disposicao.'
+    ? `Qualquer dúvida, fale comigo no WhatsApp ${wa}.`
+    : 'Qualquer dúvida, estou à disposição.'
 
   return {
     primeiro_nome: firstName,
@@ -111,7 +111,7 @@ export function buildAppointmentWhatsAppMessage(
 }
 
 export const WHATSAPP_TEMPLATE_LABELS: Record<WhatsAppTemplateKind, string> = {
-  confirmation: 'Confirmacao de agendamento',
+  confirmation: 'Confirmação de agendamento',
   reminder: 'Lembrete',
   cancellation: 'Cancelamento',
 }

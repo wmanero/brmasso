@@ -18,7 +18,7 @@ function ProtectedRoutes() {
   if (loading) {
     return (
       <div className="flex min-h-dvh items-center justify-center text-sm text-zinc-500">
-        Carregando sessao…
+        Carregando sessão…
       </div>
     )
   }

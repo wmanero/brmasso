@@ -52,7 +52,7 @@ export function AppointmentWhatsAppActions({
           className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-800 shadow-sm hover:bg-zinc-50"
         />
       ) : (
-        <p className="text-sm text-zinc-500">Atendimento ja realizado — mensagens nao se aplicam.</p>
+        <p className="text-sm text-zinc-500">Atendimento já realizado — mensagens não se aplicam.</p>
       )}
     </div>
   )

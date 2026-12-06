@@ -86,7 +86,7 @@ export function AccountPage() {
       setUserProfile(updated)
       setProfileMessage('Perfil atualizado')
     } catch (err) {
-      setProfileError(err instanceof ApiError ? err.message : 'Nao foi possivel salvar o perfil')
+      setProfileError(err instanceof ApiError ? err.message : 'Não foi possível salvar o perfil')
     } finally {
       setProfileSubmitting(false)
     }
@@ -104,7 +104,7 @@ export function AccountPage() {
       setUserProfile({ ...user, whatsapp_templates: saved })
       setTemplatesMessage('Mensagens do WhatsApp salvas')
     } catch (err) {
-      setTemplatesError(err instanceof ApiError ? err.message : 'Nao foi possivel salvar as mensagens')
+      setTemplatesError(err instanceof ApiError ? err.message : 'Não foi possível salvar as mensagens')
     } finally {
       setTemplatesSubmitting(false)
     }
@@ -119,7 +119,7 @@ export function AccountPage() {
   }
 
   function resetTemplatesToDefault() {
-    if (!window.confirm('Restaurar os tres modelos para o texto padrao do sistema?')) return
+    if (!window.confirm('Restaurar os três modelos para o texto padrão do sistema?')) return
     setTemplates(DEFAULT_WHATSAPP_TEMPLATES)
   }
 
@@ -129,7 +129,7 @@ export function AccountPage() {
     setPasswordMessage('')
     setPasswordError('')
     if (newPassword !== confirmPassword) {
-      setPasswordError('A nova senha e a confirmacao nao coincidem')
+      setPasswordError('A nova senha e a confirmação não coincidem')
       return
     }
     setPasswordSubmitting(true)
@@ -140,7 +140,7 @@ export function AccountPage() {
       setConfirmPassword('')
       setPasswordMessage('Senha alterada com sucesso')
     } catch (err) {
-      setPasswordError(err instanceof ApiError ? err.message : 'Nao foi possivel alterar a senha')
+      setPasswordError(err instanceof ApiError ? err.message : 'Não foi possível alterar a senha')
     } finally {
       setPasswordSubmitting(false)
     }
@@ -152,7 +152,7 @@ export function AccountPage() {
         <h2 className="text-xl font-semibold lg:text-2xl">Minha conta</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">E-mail de login: {user?.email}</p>
         <Link to="/relatorios" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900 lg:hidden">
-          Relatorios e auditoria →
+          Relatórios e auditoria →
         </Link>
       </div>
 
@@ -162,7 +162,7 @@ export function AccountPage() {
       >
         <h3 className="font-semibold text-zinc-900">Meu perfil</h3>
         <p className="text-sm text-zinc-600">
-          Nome, cor na agenda e WhatsApp para enviar confirmacao aos clientes dos seus atendimentos.
+          Nome, cor na agenda e WhatsApp para enviar confirmação aos clientes dos seus atendimentos.
         </p>
         <label className="block text-sm">
           Nome completo
@@ -191,7 +191,7 @@ export function AccountPage() {
               onChange={(e) => setCalendarColor(e.target.value)}
               pattern="^#[0-9A-Fa-f]{6}$"
               className="flex-1 rounded-xl border border-zinc-300 px-3 py-2 font-mono text-sm uppercase"
-              aria-label="Codigo hexadecimal da cor"
+              aria-label="Código hexadecimal da cor"
             />
             <span
               className="h-10 w-10 shrink-0 rounded-full border border-zinc-200"
@@ -212,7 +212,7 @@ export function AccountPage() {
             className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3"
           />
           <span className="mt-1 block text-xs text-zinc-500">
-            Aparece na mensagem de confirmacao. O envio abre no WhatsApp logado neste aparelho.
+            Aparece na mensagem de confirmação. O envio abre no WhatsApp logado neste aparelho.
           </span>
         </label>
         {profileMessage ? <p className="text-sm text-green-700">{profileMessage}</p> : null}
@@ -232,8 +232,8 @@ export function AccountPage() {
       >
         <h3 className="font-semibold text-zinc-900">Mensagens do WhatsApp</h3>
         <p className="text-sm text-zinc-600">
-          Cada profissional pode personalizar confirmacao, lembrete e cancelamento. Use as variaveis abaixo; a
-          pre-visualizacao usa um agendamento de exemplo.
+          Cada profissional pode personalizar confirmação, lembrete e cancelamento. Use as variáveis abaixo; a
+          pré-visualização usa um agendamento de exemplo.
         </p>
 
         <div className="flex flex-wrap gap-2">
@@ -267,7 +267,7 @@ export function AccountPage() {
         </label>
 
         <div>
-          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Inserir variavel</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-zinc-500">Inserir variável</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {WHATSAPP_TEMPLATE_VARIABLES.map(({ key, label }) => (
               <button
@@ -284,7 +284,7 @@ export function AccountPage() {
         </div>
 
         <div>
-          <p className="text-sm font-medium text-zinc-800">Pre-visualizacao</p>
+          <p className="text-sm font-medium text-zinc-800">Pré-visualização</p>
           <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap rounded-xl border border-zinc-200 bg-zinc-50 p-4 text-sm text-zinc-800">
             {previewMessage}
           </pre>
@@ -306,7 +306,7 @@ export function AccountPage() {
             onClick={resetTemplatesToDefault}
             className="rounded-xl border border-zinc-200 px-5 py-3 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
           >
-            Restaurar padrao
+            Restaurar padrão
           </button>
         </div>
       </form>

@@ -22,7 +22,7 @@ PREVIEW_LIMIT = 10
 IMPORT_TEMPLATE_CSV = (
     "nome;telefone;email;data_nascimento;observacoes\r\n"
     "Maria Silva;(11) 98765-4321;maria@exemplo.com;15/03/1990;\r\n"
-    "Joao Souza;11912345678;;;Observacao opcional\r\n"
+    "João Souza;11912345678;;;Observação opcional\r\n"
 )
 
 HEADER_ALIASES: dict[str, str] = {
@@ -94,7 +94,7 @@ def normalize_email_field(value: Any) -> str | None:
     try:
         validated = validate_email(s, check_deliverability=False)
     except EmailNotValidError as exc:
-        raise ValueError("E-mail invalido") from exc
+        raise ValueError("E-mail inválido") from exc
     return validated.normalized
 
 
@@ -113,7 +113,7 @@ def parse_birth_date(value: Any) -> date | None:
             return datetime.strptime(s, fmt).date()
         except ValueError:
             continue
-    raise ValueError("Data invalida. Use DD/MM/AAAA ou AAAA-MM-DD")
+    raise ValueError("Data inválida. Use DD/MM/AAAA ou AAAA-MM-DD")
 
 
 def _build_header_map(headers: list[str]) -> dict[int, str]:
@@ -126,7 +126,7 @@ def _build_header_map(headers: list[str]) -> dict[int, str]:
     missing = {"full_name", "phone"} - found
     if missing:
         labels = "nome, telefone"
-        raise ValueError(f"Cabecalho invalido. Colunas obrigatorias: {labels}.")
+        raise ValueError(f"Cabeçalho inválido. Colunas obrigatórias: {labels}.")
     return column_map
 
 
@@ -148,7 +148,7 @@ def _parse_table_rows(content: bytes, filename: str) -> list[tuple[int, dict[str
         return _parse_xlsx_rows(content)
     if lower.endswith(".csv"):
         return _parse_csv_rows(content)
-    raise ValueError("Formato nao suportado. Use arquivo .csv ou .xlsx.")
+    raise ValueError("Formato não suportado. Use arquivo .csv ou .xlsx.")
 
 
 def _parse_csv_rows(content: bytes) -> list[tuple[int, dict[str, str]]]:
@@ -224,7 +224,7 @@ def _row_to_client_payload(raw: dict[str, str]) -> ClientCreate:
     phone_raw = raw.get("phone", "").strip()
     digits = phone_digits(phone_raw)
     if len(digits) < 10:
-        raise ValueError("Telefone invalido")
+        raise ValueError("Telefone inválido")
     phone = format_brazil_phone(phone_raw)
     email = normalize_email_field(raw.get("email", ""))
     birth = parse_birth_date(raw.get("birth_date", ""))
@@ -251,7 +251,7 @@ def import_clients_from_file(
 
     parsed_rows = _parse_table_rows(content, filename)
     if len(parsed_rows) > MAX_IMPORT_ROWS:
-        raise ValueError(f"Limite de {MAX_IMPORT_ROWS} linhas por importacao.")
+        raise ValueError(f"Limite de {MAX_IMPORT_ROWS} linhas por importação.")
 
     existing_by_identity = _existing_clients_by_identity(db)
     seen_in_file: set[tuple[str, str | None]] = set()
@@ -296,7 +296,7 @@ def import_clients_from_file(
                 ClientImportIssue(
                     row=row_number,
                     kind="skipped",
-                    message=f"Cliente ja cadastrado com mesmo nome e e-mail ({existing.full_name}{email_hint})",
+                    message=f"Cliente já cadastrado com mesmo nome e e-mail ({existing.full_name}{email_hint})",
                 )
             )
             continue

@@ -64,7 +64,7 @@ export function AgendaPage() {
         therapist_id: filterTherapistId === 'all' ? undefined : filterTherapistId,
       })
       .then(setAppointments)
-      .catch(() => setError('Nao foi possivel carregar a agenda'))
+      .catch(() => setError('Não foi possível carregar a agenda'))
       .finally(() => setLoading(false))
   }, [token, range, filterTherapistId])
 
@@ -147,10 +147,10 @@ export function AgendaPage() {
         <div>
           <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">Agenda compartilhada</h2>
           <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-            {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horarios de todas as profissionais'}
+            {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horários de todas as profissionais'}
           </p>
           <Link to="/lembretes" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900">
-            Lembretes (hoje e amanha) →
+            Lembretes (hoje e amanhã) →
           </Link>
           <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
             <span className="inline-flex items-center gap-1.5">
@@ -163,7 +163,7 @@ export function AgendaPage() {
               <AppointmentAnamnesisBadges
                 appointment={{ client_has_anamnesis: true, client_has_contraindications: true }}
               />
-              Contraindicacao (ultima ficha)
+              Contraindicação (última ficha)
             </span>
           </p>
         </div>
@@ -180,8 +180,8 @@ export function AgendaPage() {
             <span className="hidden lg:inline">← Semana anterior</span>
           </button>
           <button type="button" className={agendaNavBtnClass(false)} onClick={goNextWeek}>
-            <span className="lg:hidden">Proxima →</span>
-            <span className="hidden lg:inline">Proxima semana →</span>
+            <span className="lg:hidden">Próxima →</span>
+            <span className="hidden lg:inline">Próxima semana →</span>
           </button>
         </div>
       </div>
@@ -215,7 +215,7 @@ export function AgendaPage() {
             onClick={() => setFilterTherapistId(user.id)}
             className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm text-violet-800"
           >
-            So minha
+            Só minha
           </button>
         ) : null}
       </div>

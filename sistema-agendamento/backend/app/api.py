@@ -67,9 +67,9 @@ def healthcheck() -> dict[str, str]:
 def login(payload: LoginRequest, db: Session = Depends(get_db)) -> Token:
     user = db.scalar(select(User).where(User.email == payload.email))
     if user is None or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciais invalidas")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Credenciais inválidas")
     if not user.is_active:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Usuario inativo")
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Usuário inativo")
     return Token(access_token=create_access_token(user.email))
 
 
@@ -86,7 +86,7 @@ def update_profile(
 ) -> UserRead:
     user = db.get(User, current_user.id)
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado")
     user.full_name = payload.full_name.strip()
     user.calendar_color = payload.calendar_color
     wa = payload.whatsapp_phone.strip() if payload.whatsapp_phone else None
@@ -109,7 +109,7 @@ def update_whatsapp_templates(
 ) -> WhatsAppTemplates:
     user = db.get(User, current_user.id)
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado")
     user.whatsapp_templates = dump_whatsapp_templates(WhatsAppTemplates(**payload.model_dump()))
     db.commit()
     db.refresh(user)
@@ -124,7 +124,7 @@ def change_password(
 ) -> None:
     user = db.get(User, current_user.id)
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuario nao encontrado")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Usuário não encontrado")
     if not verify_password(payload.current_password, user.hashed_password):
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Senha atual incorreta")
     user.hashed_password = get_password_hash(payload.new_password)
@@ -161,7 +161,7 @@ def create_service(
     title = payload.title.strip()
     existing = db.scalar(select(Service).where(Service.title == title))
     if existing is not None:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ja existe servico com este nome")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Já existe serviço com este nome")
     service = Service(
         title=title,
         category=payload.category.strip(),
@@ -184,13 +184,13 @@ def update_service(
 ) -> Service:
     service = db.get(Service, service_id)
     if service is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Servico nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Serviço não encontrado")
     data = payload.model_dump(exclude_unset=True)
     if "title" in data and data["title"] is not None:
         title = data["title"].strip()
         conflict = db.scalar(select(Service).where(Service.title == title, Service.id != service_id))
         if conflict is not None:
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Ja existe servico com este nome")
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Já existe serviço com este nome")
         data["title"] = title
     if "category" in data and data["category"] is not None:
         data["category"] = data["category"].strip()
@@ -209,7 +209,7 @@ def delete_service(
 ) -> None:
     service = db.get(Service, service_id)
     if service is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Servico nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Serviço não encontrado")
     service.is_active = False
     db.commit()
 
@@ -328,7 +328,7 @@ def get_client(
 ) -> Client:
     client = db.get(Client, client_id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     return client
 
 
@@ -341,7 +341,7 @@ def update_client(
 ) -> Client:
     client = db.get(Client, client_id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     data = payload.model_dump(exclude_unset=True)
     if "full_name" in data and data["full_name"] is not None:
         data["full_name"] = data["full_name"].strip()
@@ -368,14 +368,14 @@ def delete_client(
 ) -> None:
     client = db.get(Client, client_id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     appt_count = db.scalar(
         select(func.count()).select_from(Appointment).where(Appointment.client_id == client_id)
     )
     if appt_count and appt_count > 0:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Cliente possui agendamentos. Nao e possivel excluir o cadastro.",
+            detail="Cliente possui agendamentos. Não é possível excluir o cadastro.",
         )
     client_name = client.full_name
     db.delete(client)
@@ -397,7 +397,7 @@ def list_anamneses(
 ) -> list[Anamnesis]:
     client = db.get(Client, client_id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     rows = db.scalars(
         select(Anamnesis).where(Anamnesis.client_id == client_id).order_by(Anamnesis.submitted_at.desc())
     )
@@ -413,7 +413,7 @@ def create_anamnesis(
 ) -> Anamnesis:
     client = db.get(Client, client_id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     record = Anamnesis(client_id=client_id, created_by_user_id=current_user.id, **payload.model_dump())
     db.add(record)
     db.commit()
@@ -475,7 +475,7 @@ def get_appointment(
         .options(joinedload(Appointment.client), joinedload(Appointment.therapist))
     )
     if appointment is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agendamento nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agendamento não encontrado")
     return serialize_appointment_from_db(db, appointment)
 
 
@@ -487,16 +487,16 @@ def create_appointment(
 ) -> AppointmentRead:
     client = db.get(Client, payload.client_id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     therapist = db.get(User, payload.therapist_id)
     if therapist is None or not therapist.is_active:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional não encontrado")
 
     conflict = find_therapist_conflict(db, payload.therapist_id, payload.starts_at, payload.duration_minutes)
     if conflict is not None:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Ja existe agendamento neste horario para esta profissional",
+            detail="Já existe agendamento neste horário para esta profissional",
         )
 
     appt_data = payload.model_dump()
@@ -524,10 +524,10 @@ def create_appointment_series(
 ) -> AppointmentSeriesResult:
     client = db.get(Client, payload.client_id)
     if client is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     therapist = db.get(User, payload.therapist_id)
     if therapist is None or not therapist.is_active:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional não encontrado")
 
     base = AppointmentCreate(**payload.model_dump(exclude={"weekly_occurrences"}))
     created_rows, skipped = create_weekly_appointment_series(
@@ -539,13 +539,13 @@ def create_appointment_series(
     if not created_rows:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
-            detail="Nenhum horario da serie pôde ser criado (todos em conflito)",
+            detail="Nenhum horário da série pôde ser criado (todos em conflito)",
         )
     record_audit(
         db,
         user=current_user,
         action="appointments.series",
-        summary=f"Criou serie semanal com {len(created_rows)} agendamento(s)",
+        summary=f"Criou série semanal com {len(created_rows)} agendamento(s)",
         details={
             "created": len(created_rows),
             "skipped": len(skipped),
@@ -574,15 +574,15 @@ def update_appointment(
         .options(joinedload(Appointment.client), joinedload(Appointment.therapist))
     )
     if appointment is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agendamento nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agendamento não encontrado")
 
     data = payload.model_dump(exclude_unset=True)
     if "client_id" in data and db.get(Client, data["client_id"]) is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente nao encontrado")
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Cliente não encontrado")
     if "therapist_id" in data:
         therapist = db.get(User, data["therapist_id"])
         if therapist is None or not therapist.is_active:
-            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional nao encontrado")
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Profissional não encontrado")
 
     if "starts_at" in data and data["starts_at"] is not None:
         data["starts_at"] = to_clinic_naive(data["starts_at"])
@@ -600,7 +600,7 @@ def update_appointment(
         if conflict is not None:
             raise HTTPException(
                 status_code=status.HTTP_409_CONFLICT,
-                detail="Ja existe agendamento neste horario para esta profissional",
+                detail="Já existe agendamento neste horário para esta profissional",
             )
 
     db.commit()

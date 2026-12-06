@@ -23,7 +23,7 @@ export function AppointmentDateTimeFields({ value, onChange, minDate = todayDate
         />
       </label>
       <label className="block text-sm">
-        Horario
+        Horário
         <input
           type="time"
           required

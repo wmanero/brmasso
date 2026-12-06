@@ -68,7 +68,7 @@ function ReminderRow({
         <p className="mt-3 text-sm text-zinc-500">
           {!appointment.client_phone?.trim()
             ? 'Cliente sem telefone cadastrado.'
-            : 'Telefone invalido para WhatsApp.'}
+            : 'Telefone inválido para WhatsApp.'}
         </p>
       )}
     </li>
@@ -144,7 +144,7 @@ export function RemindersPage() {
           .sort((a, b) => parseApiDateTime(a.starts_at).getTime() - parseApiDateTime(b.starts_at).getTime())
         setAppointments(filtered)
       })
-      .catch(() => setError('Nao foi possivel carregar os agendamentos'))
+      .catch(() => setError('Não foi possível carregar os agendamentos'))
       .finally(() => setLoading(false))
   }, [token, user, range])
 
@@ -176,7 +176,7 @@ export function RemindersPage() {
         </Link>
         <h2 className="mt-2 text-xl font-semibold lg:mt-0 lg:text-2xl">Lembretes no WhatsApp</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-          Atendimentos <strong>agendados</strong> ou <strong>confirmados</strong> para hoje e amanha — apenas os seus.
+          Atendimentos <strong>agendados</strong> ou <strong>confirmados</strong> para hoje e amanhã — apenas os seus.
           Toque em &quot;Enviar lembrete&quot; para abrir o WhatsApp com a mensagem personalizada.
         </p>
       </div>

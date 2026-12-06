@@ -57,7 +57,7 @@ export function AppShell() {
             Agenda
           </NavLink>
           <NavLink to="/lembretes" className={desktopSubNavClass}>
-            Lembretes (hoje / amanha)
+            Lembretes (hoje / amanhã)
           </NavLink>
           <div className="flex flex-col gap-0.5">
             <NavLink
@@ -79,15 +79,15 @@ export function AppShell() {
           </div>
           <NavLink to="/aniversariantes" className={desktopNavClass}>
             <NavIconBirthdays className="h-5 w-5 shrink-0" />
-            Aniversarios
+            Aniversariantes
           </NavLink>
           <NavLink to="/servicos" className={desktopNavClass}>
             <NavIconServices className="h-5 w-5 shrink-0" />
-            Servicos
+            Serviços
           </NavLink>
           <NavLink to="/relatorios" className={desktopNavClass}>
             <NavIconReports className="h-5 w-5 shrink-0" />
-            Relatorios
+            Relatórios
           </NavLink>
           <NavLink to="/novo-agendamento" className={desktopNavClass}>
             <NavIconAddAppointment className="h-5 w-5 shrink-0" />
@@ -148,7 +148,7 @@ export function AppShell() {
           items={[
             { to: '/', label: 'Agenda', end: true, icon: <NavIconCalendar className="h-6 w-6" /> },
             { to: '/clientes', label: 'Clientes', icon: <NavIconClients className="h-6 w-6" /> },
-            { to: '/servicos', label: 'Servicos', icon: <NavIconServices className="h-6 w-6" /> },
+            { to: '/servicos', label: 'Serviços', icon: <NavIconServices className="h-6 w-6" /> },
             {
               to: '/novo-agendamento',
               label: 'Novo',

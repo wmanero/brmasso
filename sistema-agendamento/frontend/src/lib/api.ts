@@ -28,7 +28,7 @@ async function downloadAuthenticatedFile(token: string, path: string, fallbackFi
     headers: { Authorization: `Bearer ${token}` },
   })
   if (!response.ok) {
-    throw new ApiError(response.status, 'Nao foi possivel baixar o arquivo')
+    throw new ApiError(response.status, 'Não foi possível baixar o arquivo')
   }
   const blob = await response.blob()
   const disposition = response.headers.get('Content-Disposition') ?? ''
@@ -53,7 +53,7 @@ async function request<T>(path: string, init: RequestInit = {}, token?: string |
 
   const response = await fetch(`${API_PREFIX}${path}`, { ...init, headers })
   if (!response.ok) {
-    let detail = 'Erro na requisicao'
+    let detail = 'Erro na requisição'
     try {
       const data = (await response.json()) as { detail?: string }
       if (typeof data.detail === 'string') detail = data.detail
@@ -129,7 +129,7 @@ export const api = {
       body: form,
     })
     if (!response.ok) {
-      let detail = 'Erro na importacao'
+      let detail = 'Erro na importação'
       try {
         const data = (await response.json()) as { detail?: string }
         if (typeof data.detail === 'string') detail = data.detail

@@ -18,7 +18,7 @@ export function ClientImportPage() {
     try {
       await api.downloadClientImportTemplate(token)
     } catch {
-      setError('Nao foi possivel baixar o modelo')
+      setError('Não foi possível baixar o modelo')
     }
   }
 
@@ -27,7 +27,7 @@ export function ClientImportPage() {
     try {
       await api.downloadClientsExport(token)
     } catch {
-      setError('Nao foi possivel exportar clientes')
+      setError('Não foi possível exportar clientes')
     }
   }
 
@@ -48,7 +48,7 @@ export function ClientImportPage() {
       }
     } catch (err) {
       setPreview(null)
-      setError(err instanceof ApiError ? err.message : 'Erro na importacao')
+      setError(err instanceof ApiError ? err.message : 'Erro na importação')
     } finally {
       setLoading(false)
     }
@@ -61,7 +61,7 @@ export function ClientImportPage() {
       <div>
         <h2 className="text-xl font-semibold lg:text-2xl">Importar clientes</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-          Envie uma planilha CSV ou Excel (.xlsx). Primeiro valide; depois confirme a importacao.
+          Envie uma planilha CSV ou Excel (.xlsx). Primeiro valide; depois confirme a importação.
         </p>
       </div>
 
@@ -86,7 +86,7 @@ export function ClientImportPage() {
           </div>
         </div>
         <p className="mt-2 text-sm text-zinc-600">
-          Linha 1 = cabecalhos. Colunas obrigatorias:{' '}
+          Linha 1 = cabeçalhos. Colunas obrigatórias:{' '}
           <span className="font-medium text-zinc-800">nome</span>,{' '}
           <span className="font-medium text-zinc-800">telefone</span>. Opcionais: email, data_nascimento,
           observacoes.
@@ -96,11 +96,11 @@ export function ClientImportPage() {
           <ul className="mt-2 list-inside list-disc space-y-1 pl-1">
             <li>CSV em UTF-8, separador ; ou , (Excel Brasil costuma usar ;).</li>
             <li>
-              Telefone com ou sem mascara. Linhas com o mesmo <strong>nome</strong> e <strong>e-mail</strong> que um
-              cliente ja cadastrado (ou repetidas na planilha) sao ignoradas.
+              Telefone com ou sem máscara. Linhas com o mesmo <strong>nome</strong> e <strong>e-mail</strong> que um
+              cliente já cadastrado (ou repetidas na planilha) são ignoradas.
             </li>
             <li>Data: DD/MM/AAAA ou AAAA-MM-DD.</li>
-            <li>Limite: 5 MB e ate 2000 linhas por arquivo.</li>
+            <li>Limite: 5 MB e até 2000 linhas por arquivo.</li>
           </ul>
         </details>
       </section>
@@ -137,7 +137,7 @@ export function ClientImportPage() {
             onClick={() => runImport(false)}
             className="rounded-xl bg-zinc-900 px-4 py-2.5 text-sm font-medium text-white disabled:opacity-50"
           >
-            Confirmar importacao
+            Confirmar importação
           </button>
         </div>
 
@@ -148,7 +148,7 @@ export function ClientImportPage() {
       {preview ? (
         <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
           <h3 className="text-sm font-semibold text-zinc-900">
-            {preview.dry_run ? 'Resultado da validacao' : 'Resultado da importacao'}
+            {preview.dry_run ? 'Resultado da validação' : 'Resultado da importação'}
           </h3>
           <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             <div>

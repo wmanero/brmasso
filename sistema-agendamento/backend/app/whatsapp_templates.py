@@ -19,36 +19,36 @@ TEMPLATE_VARIABLES = [
 ]
 
 DEFAULT_WHATSAPP_TEMPLATES: dict[str, str] = {
-    "confirmation": """Ola, {{primeiro_nome}}! Tudo bem?
+    "confirmation": """Olá, {{primeiro_nome}}! Tudo bem?
 
 Confirmamos seu agendamento no Espaço Bárbara Rodrigues:
 
 Data: {{data}}
-Horario: {{horario}}
-Servico: {{servico}}
-Duracao: {{duracao}} min
+Horário: {{horario}}
+Serviço: {{servico}}
+Duração: {{duracao}} min
 Profissional: {{profissional}}
 
 {{rodape_contato}}
 
 {{assinatura}}""",
-    "reminder": """Ola, {{primeiro_nome}}! Passando para lembrar do seu atendimento:
+    "reminder": """Olá, {{primeiro_nome}}! Passando para lembrar do seu atendimento:
 
-{{data}} as {{horario}}
-Servico: {{servico}}
+{{data}} às {{horario}}
+Serviço: {{servico}}
 Profissional: {{profissional}}
 
-Ate breve!
+Até breve!
 {{assinatura}}""",
-    "cancellation": """Ola, {{primeiro_nome}}.
+    "cancellation": """Olá, {{primeiro_nome}}.
 
 Informamos que seu agendamento abaixo foi cancelado:
 
-{{data}} as {{horario}}
-Servico: {{servico}}
+{{data}} às {{horario}}
+Serviço: {{servico}}
 Profissional: {{profissional}}
 
-Qualquer duvida, estou a disposicao.
+Qualquer dúvida, estou à disposição.
 {{assinatura}}""",
 }
 

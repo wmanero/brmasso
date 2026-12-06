@@ -250,7 +250,7 @@ def create_weekly_appointment_series(
             skipped.append(
                 AppointmentSeriesSkip(
                     starts_at=slot_start,
-                    message="Horario ocupado para esta profissional",
+                    message="Horário ocupado para esta profissional",
                 )
             )
             continue

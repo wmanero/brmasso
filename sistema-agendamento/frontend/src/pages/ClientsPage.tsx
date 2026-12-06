@@ -24,7 +24,7 @@ export function ClientsPage() {
   }
 
   useEffect(() => {
-    load().catch(() => setError('Nao foi possivel carregar clientes'))
+    load().catch(() => setError('Não foi possível carregar clientes'))
   }, [token])
 
   const filtered = clients.filter((c) => {
@@ -45,7 +45,7 @@ export function ClientsPage() {
     try {
       await api.downloadClientsExport(token)
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Nao foi possivel exportar clientes')
+      setError(err instanceof ApiError ? err.message : 'Não foi possível exportar clientes')
     } finally {
       setExporting(false)
     }
@@ -88,7 +88,7 @@ export function ClientsPage() {
             to="/aniversariantes"
             className="inline-block pt-1 text-sm font-medium text-violet-700 hover:text-violet-900"
           >
-            Ver aniversariantes do mes →
+            Ver aniversariantes do mês →
           </Link>
         </div>
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:flex lg:shrink-0 lg:flex-wrap lg:justify-end lg:gap-2">
@@ -176,10 +176,10 @@ export function ClientsPage() {
               onChange={(e) => setForm((f) => ({ ...f, birth_date: e.target.value }))}
               className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
             />
-            <span className="mt-1 block text-xs text-zinc-500">Usada na lista de aniversariantes para promocoes</span>
+            <span className="mt-1 block text-xs text-zinc-500">Usada na lista de aniversariantes para promoções</span>
           </label>
           <label className="block text-sm">
-            Observacoes
+            Observações
             <textarea
               rows={2}
               value={form.notes}

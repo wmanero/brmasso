@@ -187,13 +187,13 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
               </div>
               {appointment.notes ? (
                 <div className="rounded-xl bg-zinc-50 p-4">
-                  <p className="text-xs font-medium uppercase text-zinc-500">Observacoes</p>
+                  <p className="text-xs font-medium uppercase text-zinc-500">Observações</p>
                   <p className="text-sm text-zinc-700">{appointment.notes}</p>
                 </div>
               ) : null}
               {latestAnamnesis ? (
                 <div className="rounded-xl border border-violet-100 bg-violet-50/50 p-4">
-                  <p className="text-xs font-medium uppercase text-violet-800">Ultima anamnese</p>
+                  <p className="text-xs font-medium uppercase text-violet-800">Última anamnese</p>
                   <p className="mt-2 text-sm">
                     <span className="font-medium">Resumo:</span> {latestAnamnesis.summary}
                   </p>
@@ -242,7 +242,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 onChange={(starts_at) => setForm((f) => ({ ...f, starts_at }))}
               />
               <label className="block text-sm">
-                Servico
+                Serviço
                 <ServiceSelect
                   required
                   allowLegacy
@@ -259,7 +259,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 />
               </label>
               <label className="block text-sm">
-                Duracao (min)
+                Duração (min)
                 <input
                   type="number"
                   min={1}
@@ -288,7 +288,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 </select>
               </label>
               <label className="block text-sm sm:col-span-2">
-                Observacoes
+                Observações
                 <textarea
                   rows={2}
                   value={form.notes}
@@ -379,7 +379,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                   className={`${footerActionBtn} bg-violet-700 font-semibold text-white`}
                 >
                   <span className="lg:hidden">Salvar</span>
-                  <span className="hidden lg:inline">Salvar alteracoes</span>
+                  <span className="hidden lg:inline">Salvar alterações</span>
                 </button>
               </>
             )}

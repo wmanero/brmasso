@@ -44,7 +44,7 @@ export function ClientDetailPage() {
         })
         setAnamneses(list)
       })
-      .catch(() => setError('Cliente nao encontrado'))
+      .catch(() => setError('Cliente não encontrado'))
   }, [token, clientId])
 
   async function handleProfileSave(event: FormEvent) {
@@ -83,7 +83,7 @@ export function ClientDetailPage() {
   async function handleDelete() {
     if (!token || !client) return
     const ok = window.confirm(
-      `Excluir o cadastro de ${client.full_name}? Esta acao nao pode ser desfeita.`,
+      `Excluir o cadastro de ${client.full_name}? Esta ação não pode ser desfeita.`,
     )
     if (!ok) return
     setError('')
@@ -196,14 +196,14 @@ export function ClientDetailPage() {
               </label>
               {profileForm.birth_date ? (
                 <p className="text-xs text-zinc-500">
-                  Aniversario em {formatBirthdayDayMonth(profileForm.birth_date)}
+                  Aniversário em {formatBirthdayDayMonth(profileForm.birth_date)}
                   {turningAge(profileForm.birth_date) !== null
                     ? ` · completa ${turningAge(profileForm.birth_date)} anos este ano`
                     : null}
                 </p>
               ) : null}
               <label className="block text-sm">
-                Observacoes
+                Observações
                 <textarea
                   rows={3}
                   value={profileForm.notes}
@@ -217,7 +217,7 @@ export function ClientDetailPage() {
                   disabled={profileSaving}
                   className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
                 >
-                  {profileSaving ? 'Salvando…' : 'Salvar alteracoes'}
+                  {profileSaving ? 'Salvando…' : 'Salvar alterações'}
                 </button>
                 <button
                   type="button"
@@ -230,7 +230,7 @@ export function ClientDetailPage() {
               </div>
               {profileMessage ? <p className="text-sm text-green-700">{profileMessage}</p> : null}
               <p className="text-xs text-zinc-500">
-                Exclusao so e permitida se o cliente nao tiver agendamentos no sistema.
+                Exclusão só é permitida se o cliente não tiver agendamentos no sistema.
               </p>
             </form>
           </section>
@@ -259,7 +259,7 @@ export function ClientDetailPage() {
                 />
               </label>
               <label className="block text-sm lg:text-base">
-                Contraindicacoes (opcional)
+                Contraindicações (opcional)
                 <textarea
                   rows={2}
                   value={anamnesisForm.contraindications}
@@ -280,7 +280,7 @@ export function ClientDetailPage() {
         </div>
 
         <section className="space-y-4">
-          <h3 className="text-lg font-semibold text-zinc-900 lg:text-xl">Historico</h3>
+          <h3 className="text-lg font-semibold text-zinc-900 lg:text-xl">Histórico</h3>
           {anamneses.length === 0 ? (
             <p className="rounded-2xl border border-dashed border-zinc-300 bg-white p-6 text-sm text-zinc-500">
               Nenhuma anamnese ainda.
@@ -298,7 +298,7 @@ export function ClientDetailPage() {
                   </p>
                   {item.contraindications ? (
                     <p className="mt-2 text-sm leading-relaxed lg:text-base">
-                      <span className="font-medium text-zinc-800">Contraindicacoes:</span> {item.contraindications}
+                      <span className="font-medium text-zinc-800">Contraindicações:</span> {item.contraindications}
                     </p>
                   ) : null}
                 </article>

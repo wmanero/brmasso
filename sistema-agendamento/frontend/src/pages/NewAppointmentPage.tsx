@@ -76,7 +76,7 @@ export function NewAppointmentPage() {
         })
         if (result.skipped.length > 0) {
           setInfo(
-            `${result.created.length} agendamento(s) criado(s). ${result.skipped.length} semana(s) ignorada(s) por conflito de horario.`,
+            `${result.created.length} agendamento(s) criado(s). ${result.skipped.length} semana(s) ignorada(s) por conflito de horário.`,
           )
           window.setTimeout(() => navigate('/'), 2200)
           return
@@ -143,9 +143,9 @@ export function NewAppointmentPage() {
 
         <label className="block text-sm">
           <span className="flex flex-wrap items-center justify-between gap-2">
-            Servico
+            Serviço
             <Link to="/servicos" className="text-xs font-medium text-violet-700 hover:text-violet-900">
-              Gerenciar servicos
+              Gerenciar serviços
             </Link>
           </span>
           <ServiceSelect
@@ -163,7 +163,7 @@ export function NewAppointmentPage() {
         </label>
 
         <label className="block text-sm">
-          Duracao (min)
+          Duração (min)
           <input
             type="number"
             min={1}
@@ -173,7 +173,7 @@ export function NewAppointmentPage() {
             className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
           />
           <span className="mt-1 block text-xs text-zinc-500">
-            Valor livre; ao escolher o servico, a duracao padrao so preenche como sugestao.
+            Valor livre; ao escolher o serviço, a duração padrão só preenche como sugestão.
           </span>
         </label>
 
@@ -188,7 +188,7 @@ export function NewAppointmentPage() {
             <span className="text-sm">
               <span className="font-medium text-zinc-900">Repetir semanalmente</span>
               <span className="mt-0.5 block text-zinc-600">
-                Mesmo dia e horario nas proximas semanas (ex.: toda terca as 15h).
+                Mesmo dia e horário nas próximas semanas (ex.: toda terça às 15h).
               </span>
             </span>
           </label>
@@ -215,7 +215,7 @@ export function NewAppointmentPage() {
         />
 
         <label className="block text-sm sm:col-span-2">
-          Observacoes
+          Observações
           <textarea
             rows={2}
             value={form.notes}
@@ -231,7 +231,7 @@ export function NewAppointmentPage() {
           type="submit"
           className="w-full rounded-xl bg-violet-700 py-3 text-base font-semibold text-white sm:col-span-2 lg:max-w-sm"
         >
-          {repeatWeekly ? 'Confirmar serie de agendamentos' : 'Confirmar agendamento'}
+          {repeatWeekly ? 'Confirmar série de agendamentos' : 'Confirmar agendamento'}
         </button>
       </form>
     </div>

@@ -22,9 +22,9 @@ export function AppointmentAnamnesisBadges({ appointment, className = '' }: Prop
       ) : null}
       {client_has_contraindications ? (
         <span
-          title="Ultima anamnese com contraindicacoes"
+          title="Última anamnese com contraindicações"
           className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-amber-900"
-          aria-label="Contraindicacoes na anamnese"
+          aria-label="Contraindicações na anamnese"
         >
           <AlertIcon className="h-3.5 w-3.5" />
         </span>

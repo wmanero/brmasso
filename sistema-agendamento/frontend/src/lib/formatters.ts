@@ -36,7 +36,7 @@ export function emailFieldError(value: string, optional = true): string | null {
   const trimmed = value.trim()
   if (trimmed === '') return optional ? null : 'Informe um e-mail'
   if (!EMAIL_PATTERN.test(trimmed)) {
-    return 'E-mail invalido. Use o formato nome@exemplo.com'
+    return 'E-mail inválido. Use o formato nome@exemplo.com'
   }
   return null
 }
