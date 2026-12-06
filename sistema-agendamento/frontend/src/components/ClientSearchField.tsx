@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { phoneDigits } from '../lib/formatters'
+import { normalizeForSearch, phoneDigits } from '../lib/formatters'
 import type { Client } from '../types'
 
 type Props = {
@@ -12,7 +12,7 @@ type Props = {
 
 function matchesQuery(client: Client, q: string, phoneQ: string): boolean {
   if (!q && !phoneQ) return true
-  if (q && client.full_name.toLowerCase().includes(q)) return true
+  if (q && normalizeForSearch(client.full_name).includes(q)) return true
   if (phoneQ && phoneDigits(client.phone).includes(phoneQ)) return true
   return false
 }
@@ -34,7 +34,7 @@ export function ClientSearchField({ clients, recentClients, value, onChange, req
   }, [value, selected, open])
 
   const recentIds = useMemo(() => new Set(recentClients.map((c) => c.id)), [recentClients])
-  const q = query.trim().toLowerCase()
+  const q = normalizeForSearch(query.trim())
   const phoneQ = phoneDigits(query)
 
   const filteredRecent = useMemo(

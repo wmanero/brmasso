@@ -3,7 +3,13 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
-import { emailFieldError, formatBrazilPhone, formatPersonName, phoneDigits } from '../lib/formatters'
+import {
+  emailFieldError,
+  formatBrazilPhone,
+  formatPersonName,
+  normalizeForSearch,
+  phoneDigits,
+} from '../lib/formatters'
 import type { Client } from '../types'
 
 export function ClientsPage() {
@@ -28,11 +34,11 @@ export function ClientsPage() {
   }, [token])
 
   const filtered = clients.filter((c) => {
-    const q = query.trim().toLowerCase()
+    const q = normalizeForSearch(query.trim())
     if (!q) return true
     const phoneQ = phoneDigits(q)
     return (
-      c.full_name.toLowerCase().includes(q) ||
+      normalizeForSearch(c.full_name).includes(q) ||
       c.phone.includes(q) ||
       (phoneQ.length > 0 && phoneDigits(c.phone).includes(phoneQ))
     )

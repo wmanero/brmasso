@@ -10,6 +10,14 @@ export function phoneDigits(value: string): string {
   return value.replace(/\D/g, '')
 }
 
+/** Busca ignorando maiúsculas e acentos (Bárbara = Barbara). */
+export function normalizeForSearch(text: string): string {
+  return text
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+}
+
 /** Celular BR: (DD) 9XXXX-XXXX ou fixo (DD) XXXX-XXXX */
 export function formatBrazilPhone(value: string): string {
   const digits = phoneDigits(value).slice(0, 11)
