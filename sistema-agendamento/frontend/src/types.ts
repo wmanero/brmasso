@@ -96,3 +96,53 @@ export type AppointmentSeriesResult = {
   created: Appointment[]
   skipped: AppointmentSeriesSkip[]
 }
+
+export type MonthSummaryTotals = {
+  scheduled: number
+  confirmed: number
+  completed: number
+  cancelled: number
+}
+
+export type TherapistMonthSummary = {
+  therapist_id: number
+  therapist_name: string
+  scheduled: number
+  confirmed: number
+  completed: number
+  cancelled: number
+  total: number
+}
+
+export type MonthSummary = {
+  year: number
+  month: number
+  totals: MonthSummaryTotals
+  total_appointments: number
+  by_therapist: TherapistMonthSummary[]
+  birthdays_in_month: number
+}
+
+export type ReturnListClient = {
+  client_id: number
+  full_name: string
+  phone: string
+  email: string | null
+  last_completed_at: string | null
+  days_since_last_visit: number | null
+  never_completed: boolean
+}
+
+export type ClientsReturnListResponse = {
+  months_without_visit: number
+  clients: ReturnListClient[]
+}
+
+export type AuditLogEntry = {
+  id: number
+  user_id: number | null
+  user_name: string
+  action: string
+  summary: string
+  created_at: string
+}

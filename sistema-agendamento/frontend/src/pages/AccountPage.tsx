@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import type { FormEvent } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
@@ -150,6 +151,9 @@ export function AccountPage() {
       <div>
         <h2 className="text-xl font-semibold lg:text-2xl">Minha conta</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">E-mail de login: {user?.email}</p>
+        <Link to="/relatorios" className="mt-2 inline-block text-sm font-medium text-violet-700 hover:text-violet-900 lg:hidden">
+          Relatorios e auditoria →
+        </Link>
       </div>
 
       <form

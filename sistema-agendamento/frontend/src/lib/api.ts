@@ -2,8 +2,11 @@ import type {
   Anamnesis,
   Appointment,
   AppointmentSeriesResult,
+  AuditLogEntry,
   Client,
   ClientImportResult,
+  ClientsReturnListResponse,
+  MonthSummary,
   Service,
   User,
   WhatsAppTemplates,
@@ -201,5 +204,18 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ current_password, new_password }) },
       token,
     )
+  },
+  monthSummary(token: string, year: number, month: number) {
+    return request<MonthSummary>(`/reports/month-summary?year=${year}&month=${month}`, {}, token)
+  },
+  clientsReturnList(token: string, monthsWithoutVisit: number) {
+    return request<ClientsReturnListResponse>(
+      `/reports/clients-return?months_without_visit=${monthsWithoutVisit}`,
+      {},
+      token,
+    )
+  },
+  auditLogs(token: string, limit = 80) {
+    return request<AuditLogEntry[]>(`/audit-logs?limit=${limit}`, {}, token)
   },
 }

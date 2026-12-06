@@ -192,3 +192,55 @@ class AppointmentRead(BaseModel):
 
 
 AppointmentSeriesResult.model_rebuild()
+
+
+class MonthSummaryTotals(BaseModel):
+    scheduled: int = 0
+    confirmed: int = 0
+    completed: int = 0
+    cancelled: int = 0
+
+
+class TherapistMonthSummary(BaseModel):
+    therapist_id: int
+    therapist_name: str
+    scheduled: int
+    confirmed: int
+    completed: int
+    cancelled: int
+    total: int
+
+
+class MonthSummary(BaseModel):
+    year: int
+    month: int
+    totals: MonthSummaryTotals
+    total_appointments: int
+    by_therapist: list[TherapistMonthSummary]
+    birthdays_in_month: int
+
+
+class ReturnListClient(BaseModel):
+    client_id: int
+    full_name: str
+    phone: str
+    email: str | None
+    last_completed_at: datetime | None
+    days_since_last_visit: int | None
+    never_completed: bool
+
+
+class ClientsReturnListResponse(BaseModel):
+    months_without_visit: int
+    clients: list[ReturnListClient]
+
+
+class AuditLogRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int | None
+    user_name: str
+    action: str
+    summary: str
+    created_at: datetime

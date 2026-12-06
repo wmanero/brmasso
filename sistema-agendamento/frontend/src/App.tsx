@@ -9,6 +9,7 @@ import { ClientsPage } from './pages/ClientsPage'
 import { LoginPage } from './pages/LoginPage'
 import { AccountPage } from './pages/AccountPage'
 import { RemindersPage } from './pages/RemindersPage'
+import { ReportsPage } from './pages/ReportsPage'
 import { NewAppointmentPage } from './pages/NewAppointmentPage'
 import { ServicesPage } from './pages/ServicesPage'
 
@@ -36,6 +37,7 @@ function ProtectedRoutes() {
         <Route path="servicos" element={<ServicesPage />} />
         <Route path="novo-agendamento" element={<NewAppointmentPage />} />
         <Route path="conta" element={<AccountPage />} />
+        <Route path="relatorios" element={<ReportsPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

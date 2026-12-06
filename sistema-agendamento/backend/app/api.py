@@ -31,7 +31,13 @@ from app.schemas import (
     Token,
     UserProfileUpdate,
     UserRead,
+    AuditLogRead,
+    ClientsReturnListResponse,
+    MonthSummary,
+    ReturnListClient,
 )
+from app.audit import list_audit_logs, record_audit
+from app.reports import clients_return_list, month_summary
 from app.services import (
     create_weekly_appointment_series,
     find_therapist_conflict,
@@ -263,10 +269,18 @@ def download_client_import_template(_: User = Depends(get_current_user)) -> Resp
 @router.get("/clients/export")
 def export_clients_csv(
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> Response:
     clients = list(db.scalars(select(Client).order_by(Client.full_name)).all())
     filename = f"clientes-{date.today().isoformat()}.csv"
+    record_audit(
+        db,
+        user=current_user,
+        action="clients.export",
+        summary=f"Exportou {len(clients)} cliente(s) em CSV",
+        details={"count": len(clients)},
+    )
+    db.commit()
     return Response(
         content=clients_export_csv(clients).encode("utf-8-sig"),
         media_type="text/csv; charset=utf-8",
@@ -279,14 +293,29 @@ async def import_clients(
     file: UploadFile = File(...),
     dry_run: bool = Query(default=True),
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> ClientImportResult:
     filename = file.filename or ""
     content = await file.read()
     try:
-        return import_clients_from_file(db=db, content=content, filename=filename, dry_run=dry_run)
+        result = import_clients_from_file(db=db, content=content, filename=filename, dry_run=dry_run)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    if not dry_run and result.created > 0:
+        record_audit(
+            db,
+            user=current_user,
+            action="clients.import",
+            summary=f"Importou {result.created} cliente(s) de planilha",
+            details={
+                "filename": filename,
+                "created": result.created,
+                "skipped": result.skipped,
+                "failed": result.failed,
+            },
+        )
+        db.commit()
+    return result
 
 
 @router.get("/clients/{client_id}", response_model=ClientRead)
@@ -333,7 +362,7 @@ def update_client(
 def delete_client(
     client_id: int,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> None:
     client = db.get(Client, client_id)
     if client is None:
@@ -346,7 +375,15 @@ def delete_client(
             status_code=status.HTTP_409_CONFLICT,
             detail="Cliente possui agendamentos. Nao e possivel excluir o cadastro.",
         )
+    client_name = client.full_name
     db.delete(client)
+    record_audit(
+        db,
+        user=current_user,
+        action="clients.delete",
+        summary=f"Excluiu o cliente {client_name}",
+        details={"client_id": client_id, "client_name": client_name},
+    )
     db.commit()
 
 
@@ -380,6 +417,37 @@ def create_anamnesis(
     db.commit()
     db.refresh(record)
     return record
+
+
+@router.get("/reports/month-summary", response_model=MonthSummary)
+def get_month_summary(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    year: int = Query(ge=2020, le=2100),
+    month: int = Query(ge=1, le=12),
+) -> MonthSummary:
+    return month_summary(db, year=year, month=month)
+
+
+@router.get("/reports/clients-return", response_model=ClientsReturnListResponse)
+def get_clients_return_list(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    months_without_visit: int = Query(default=3, ge=1, le=24),
+    limit: int = Query(default=200, ge=1, le=500),
+) -> ClientsReturnListResponse:
+    clients = clients_return_list(db, months_without_visit=months_without_visit, limit=limit)
+    return ClientsReturnListResponse(months_without_visit=months_without_visit, clients=clients)
+
+
+@router.get("/audit-logs", response_model=list[AuditLogRead])
+def get_audit_logs(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    limit: int = Query(default=80, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+) -> list[AuditLogRead]:
+    return list_audit_logs(db, limit=limit, offset=offset)
 
 
 @router.get("/appointments", response_model=list[AppointmentRead])
@@ -450,7 +518,7 @@ def create_appointment(
 def create_appointment_series(
     payload: AppointmentSeriesCreate,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> AppointmentSeriesResult:
     client = db.get(Client, payload.client_id)
     if client is None:
@@ -471,6 +539,19 @@ def create_appointment_series(
             status_code=status.HTTP_409_CONFLICT,
             detail="Nenhum horario da serie pôde ser criado (todos em conflito)",
         )
+    record_audit(
+        db,
+        user=current_user,
+        action="appointments.series",
+        summary=f"Criou serie semanal com {len(created_rows)} agendamento(s)",
+        details={
+            "created": len(created_rows),
+            "skipped": len(skipped),
+            "client_id": payload.client_id,
+            "weekly_occurrences": payload.weekly_occurrences,
+        },
+    )
+    db.commit()
     return AppointmentSeriesResult(
         created=[serialize_appointment(row) for row in created_rows],
         skipped=skipped,

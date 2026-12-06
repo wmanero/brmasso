@@ -5,6 +5,7 @@ import {
   NavIconAccount,
   NavIconAddAppointment,
   NavIconBirthdays,
+  NavIconReports,
   NavIconCalendar,
   NavIconClients,
   NavIconServices,
@@ -17,6 +18,7 @@ function mobileBackTarget(pathname: string): { to: string; destination: string }
   if (pathname === '/aniversariantes') return { to: '/clientes', destination: 'Clientes' }
   if (pathname === '/novo-agendamento') return { to: '/', destination: 'Agenda' }
   if (pathname === '/lembretes') return { to: '/', destination: 'Agenda' }
+  if (pathname === '/relatorios') return { to: '/conta', destination: 'Conta' }
   return null
 }
 
@@ -82,6 +84,10 @@ export function AppShell() {
           <NavLink to="/servicos" className={desktopNavClass}>
             <NavIconServices className="h-5 w-5 shrink-0" />
             Servicos
+          </NavLink>
+          <NavLink to="/relatorios" className={desktopNavClass}>
+            <NavIconReports className="h-5 w-5 shrink-0" />
+            Relatorios
           </NavLink>
           <NavLink to="/novo-agendamento" className={desktopNavClass}>
             <NavIconAddAppointment className="h-5 w-5 shrink-0" />
