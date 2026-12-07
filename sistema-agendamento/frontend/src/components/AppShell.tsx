@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { BackLink } from './BackLink'
 import { MobileBottomNav } from './MobileBottomNav'
+import { MobileNavMoreSheet } from './MobileNavMoreSheet'
 import {
   NavIconAccount,
   NavIconAddAppointment,
@@ -8,6 +10,7 @@ import {
   NavIconReports,
   NavIconCalendar,
   NavIconClients,
+  NavIconMore,
   NavIconServices,
   NavIconUsers,
 } from './NavIcons'
@@ -48,10 +51,23 @@ function isAgendaSectionPath(pathname: string): boolean {
   return pathname === '/' || pathname === '/lembretes' || pathname === '/novo-agendamento'
 }
 
+function isMobileMoreSectionPath(pathname: string): boolean {
+  return (
+    pathname === '/lembretes' ||
+    pathname === '/aniversariantes' ||
+    pathname.startsWith('/relatorios') ||
+    pathname === '/conta' ||
+    pathname === '/usuarios' ||
+    pathname === '/clientes/importar'
+  )
+}
+
 export function AppShell() {
   const { user, logout } = useAuth()
   const { pathname } = useLocation()
   const mobileBack = mobileBackTarget(pathname)
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
+  const moreNavActive = isMobileMoreSectionPath(pathname)
 
   return (
     <div className="min-h-dvh bg-zinc-100 lg:flex">
@@ -185,17 +201,50 @@ export function AppShell() {
 
         <MobileBottomNav
           items={[
-            { to: '/', label: 'Agenda', end: true, icon: <NavIconCalendar className="h-6 w-6" /> },
             {
+              kind: 'link',
+              key: 'agenda',
+              to: '/',
+              label: 'Agenda',
+              end: true,
+              icon: <NavIconCalendar className="h-6 w-6" />,
+            },
+            {
+              kind: 'link',
+              key: 'novo',
               to: '/novo-agendamento',
               label: 'Novo',
               accent: true,
               icon: <NavIconAddAppointment className="h-7 w-7 stroke-[2.25]" />,
             },
-            { to: '/clientes', label: 'Clientes', icon: <NavIconClients className="h-6 w-6" /> },
-            { to: '/servicos', label: 'Serviços', icon: <NavIconServices className="h-6 w-6" /> },
-            { to: '/conta', label: 'Conta', icon: <NavIconAccount className="h-6 w-6" /> },
+            {
+              kind: 'link',
+              key: 'clientes',
+              to: '/clientes',
+              label: 'Clientes',
+              icon: <NavIconClients className="h-6 w-6" />,
+            },
+            {
+              kind: 'link',
+              key: 'servicos',
+              to: '/servicos',
+              label: 'Serviços',
+              icon: <NavIconServices className="h-6 w-6" />,
+            },
+            {
+              kind: 'button',
+              key: 'mais',
+              label: 'Mais',
+              active: moreNavActive || mobileMoreOpen,
+              icon: <NavIconMore className="h-6 w-6" />,
+              onClick: () => setMobileMoreOpen(true),
+            },
           ]}
+        />
+        <MobileNavMoreSheet
+          open={mobileMoreOpen}
+          onClose={() => setMobileMoreOpen(false)}
+          showAdminUsers={Boolean(user && isStaffAdmin(user))}
         />
       </div>
     </div>

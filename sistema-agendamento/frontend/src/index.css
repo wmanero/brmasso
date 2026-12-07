@@ -38,4 +38,97 @@ body {
     outline: 2px solid #8b5cf6;
     outline-offset: 1px;
   }
+
+  .mobile-more-root {
+    pointer-events: none;
+  }
+
+  .mobile-more-root.mobile-more-root--active {
+    pointer-events: auto;
+  }
+
+  .mobile-more-backdrop {
+    opacity: 0;
+    background: rgb(0 0 0 / 0.45);
+  }
+
+  .mobile-more-backdrop--in {
+    animation: mobile-more-fade-in 300ms ease-out forwards;
+  }
+
+  .mobile-more-backdrop--out {
+    animation: mobile-more-fade-out 260ms ease-in forwards;
+  }
+
+  .mobile-more-panel {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+
+  .mobile-more-panel--in {
+    animation: mobile-more-slide-in 360ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  .mobile-more-panel--out {
+    animation: mobile-more-slide-out 300ms cubic-bezier(0.32, 0.72, 0, 1) forwards;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mobile-more-panel--in,
+    .mobile-more-panel--out {
+      animation-duration: 200ms;
+    }
+
+    .mobile-more-panel {
+      transform: none;
+    }
+
+    .mobile-more-panel--in {
+      animation-name: mobile-more-fade-in;
+    }
+
+    .mobile-more-panel--out {
+      animation-name: mobile-more-fade-out;
+    }
+  }
+}
+
+@keyframes mobile-more-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes mobile-more-fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes mobile-more-slide-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mobile-more-slide-out {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(0, 100%, 0);
+  }
 }
