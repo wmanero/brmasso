@@ -153,7 +153,7 @@ export function AgendaPage() {
         <div>
           <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">Agenda compartilhada</h2>
           <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-            {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horários de todas as profissionais'}
+            {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horários de toda a equipe'}
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Link

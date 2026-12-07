@@ -199,7 +199,7 @@ export function RemindersPage() {
         <h2 className="mt-2 text-xl font-semibold lg:mt-0 lg:text-2xl">Lembretes no WhatsApp</h2>
         <p className="mt-1 text-sm text-zinc-600 lg:text-base">
           Atendimentos <strong>agendados</strong> ou <strong>confirmados</strong> para hoje e amanhã
-          {user && canAccessAllAppointments(user) ? ' — de todas as profissionais' : ' — apenas os seus'}.
+          {user && canAccessAllAppointments(user) ? ' — de toda a equipe' : ' — apenas os seus'}.
           Toque em &quot;Enviar lembrete&quot; para abrir o WhatsApp com a mensagem personalizada.
         </p>
       </div>
