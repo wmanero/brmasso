@@ -24,6 +24,13 @@ O agendamento segue o **mesmo padrão do controle-remédio**: stack própria, **
 
 ---
 
+## Acesso SSH
+
+Como conectar na VM (chave local, troubleshooting): **[ACESSO_VM_SSH.md](./ACESSO_VM_SSH.md)**.  
+A chave privada em `acesso vm/` **não** vai para o Git (pasta no `.gitignore`); os arquivos `.md` de infra **podem** ser commitados.
+
+---
+
 ## Comando padrão de deploy (rotina)
 
 Sempre a partir do clone Git na VM — **não** substituir o código só com `scp`/tarball sem depois alinhar o `git` ao `main`.
