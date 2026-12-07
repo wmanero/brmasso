@@ -4,6 +4,7 @@ import { Navigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { consumeLoginNotice } from '../lib/authSession'
 import { ApiError } from '../lib/api'
+import { EspacoBrandLogo } from '../components/EspacoBrandLogo'
 import { emailFieldError } from '../lib/formatters'
 
 export function LoginPage() {
@@ -47,9 +48,11 @@ export function LoginPage() {
         onSubmit={handleSubmit}
         className="w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm lg:max-w-md lg:p-8"
       >
-        <p className="text-xs font-medium uppercase tracking-wide text-violet-700">Uso interno</p>
-        <h1 className="mt-1 text-2xl font-semibold text-zinc-900">Entrar na agenda</h1>
-        <p className="mt-2 text-sm text-zinc-600">Espaço Bárbara Rodrigues — agenda interna</p>
+        <div className="flex flex-col items-center text-center">
+          <EspacoBrandLogo size="lg" className="mx-auto" />
+          <p className="mt-4 text-xs font-medium uppercase tracking-wide text-violet-700">Uso interno</p>
+          <h1 className="mt-1 text-2xl font-semibold text-zinc-900">Entrar na agenda</h1>
+        </div>
 
         {notice ? (
           <p

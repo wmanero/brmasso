@@ -1,0 +1,32 @@
+{
+  "name": "Agenda interna — Espaço Bárbara Rodrigues",
+  "short_name": "Agenda EBR",
+  "description": "Agenda interna de atendimentos do Espaço Bárbara Rodrigues.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#7a29d6",
+  "background_color": "#7a29d6",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/appstore-images/android/launchericon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/appstore-images/android/launchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/appstore-images/android/launchericon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
