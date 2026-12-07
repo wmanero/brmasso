@@ -40,6 +40,8 @@ from app.schemas import (
     ClientsReturnListResponse,
     MonthSummary,
     ReturnListClient,
+    SupportTicketCreate,
+    SupportTicketSent,
 )
 from app.audit import list_audit_logs, normalize_action_prefix, record_audit
 from app.reports import (
@@ -58,6 +60,7 @@ from app.services import (
     serialize_appointment_from_db,
     serialize_user_read,
 )
+from app.support_mail import SupportMailError, send_support_ticket_email, smtp_is_configured
 from app.whatsapp_templates import (
     WhatsAppTemplates,
     WhatsAppTemplatesUpdate,
@@ -124,6 +127,43 @@ def update_whatsapp_templates(
     db.commit()
     db.refresh(user)
     return resolve_whatsapp_templates(user.whatsapp_templates)
+
+
+@router.post("/support/tickets", response_model=SupportTicketSent)
+def create_support_ticket(
+    payload: SupportTicketCreate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> SupportTicketSent:
+    if not smtp_is_configured():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="O envio de suporte por e-mail ainda não está configurado no servidor.",
+        )
+    subject = payload.subject.strip()
+    message = payload.message.strip()
+    try:
+        send_support_ticket_email(
+            category=payload.category,
+            subject_line=subject,
+            message=message,
+            reporter_name=current_user.full_name,
+            reporter_email=current_user.email,
+            reporter_role=current_user.role.value,
+            page_url=payload.page_url,
+        )
+    except SupportMailError as err:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(err)) from err
+
+    record_audit(
+        db,
+        user=current_user,
+        action="support.ticket_sent",
+        summary=f"Ticket de suporte ({payload.category}): {subject[:80]}",
+        details={"category": payload.category, "subject": subject},
+    )
+    db.commit()
+    return SupportTicketSent()
 
 
 @router.post("/auth/change-password", status_code=status.HTTP_204_NO_CONTENT)

@@ -22,6 +22,21 @@ class ChangePasswordRequest(BaseModel):
     new_password: str = Field(min_length=4, max_length=128)
 
 
+SupportTicketCategory = Literal["bug", "improvement", "other"]
+
+
+class SupportTicketCreate(BaseModel):
+    category: SupportTicketCategory
+    subject: str = Field(min_length=3, max_length=120)
+    message: str = Field(min_length=10, max_length=4000)
+    page_url: str | None = Field(default=None, max_length=500)
+
+
+class SupportTicketSent(BaseModel):
+    ok: bool = True
+    message: str = "Mensagem enviada. Obrigado pelo retorno!"
+
+
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

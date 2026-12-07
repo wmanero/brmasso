@@ -7,6 +7,7 @@ import {
   NavIconCalendar,
   NavIconClients,
   NavIconReports,
+  NavIconSupport,
   NavIconUsers,
 } from './NavIcons'
 
@@ -133,6 +134,12 @@ export function MobileNavMoreSheet({ open, onClose, showAdminUsers }: Props) {
             to="/conta"
             label="Minha conta"
             icon={<NavIconAccount className="h-5 w-5" />}
+            onNavigate={close}
+          />
+          <MoreNavLink
+            to="/suporte"
+            label="Suporte (bugs e melhorias)"
+            icon={<NavIconSupport className="h-5 w-5" />}
             onNavigate={close}
           />
           {showAdminUsers ? (

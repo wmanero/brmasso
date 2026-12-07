@@ -156,6 +156,9 @@ export function AccountPage() {
           <Link to="/relatorios" className="font-medium text-violet-700 hover:text-violet-900">
             Relatórios e auditoria →
           </Link>
+          <Link to="/suporte" className="font-medium text-violet-700 hover:text-violet-900">
+            Suporte (bugs e melhorias) →
+          </Link>
           {user && isStaffAdmin(user) ? (
             <Link to="/usuarios" className="font-medium text-violet-700 hover:text-violet-900">
               Usuários do sistema →

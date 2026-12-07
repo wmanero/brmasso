@@ -12,6 +12,7 @@ import {
   NavIconClients,
   NavIconMore,
   NavIconServices,
+  NavIconSupport,
   NavIconUsers,
 } from './NavIcons'
 import { useAuth } from '../context/AuthContext'
@@ -26,6 +27,7 @@ function mobileBackTarget(pathname: string): { to: string; destination: string }
   if (pathname === '/relatorios/agendamentos') return { to: '/relatorios', destination: 'Relatórios' }
   if (pathname === '/relatorios') return { to: '/conta', destination: 'Conta' }
   if (pathname === '/usuarios') return { to: '/conta', destination: 'Conta' }
+  if (pathname === '/suporte') return { to: '/conta', destination: 'Conta' }
   return null
 }
 
@@ -57,6 +59,7 @@ function isMobileMoreSectionPath(pathname: string): boolean {
     pathname === '/aniversariantes' ||
     pathname.startsWith('/relatorios') ||
     pathname === '/conta' ||
+    pathname === '/suporte' ||
     pathname === '/usuarios' ||
     pathname === '/clientes/importar'
   )
@@ -140,6 +143,10 @@ export function AppShell() {
           <NavLink to="/conta" className={desktopNavClass}>
             <NavIconAccount className="h-5 w-5 shrink-0" />
             Minha conta
+          </NavLink>
+          <NavLink to="/suporte" className={desktopSubNavClass}>
+            <NavIconSupport className="h-4 w-4 shrink-0 opacity-80" />
+            Suporte
           </NavLink>
           {user && isStaffAdmin(user) ? (
             <NavLink to="/usuarios" className={desktopSubNavClass}>

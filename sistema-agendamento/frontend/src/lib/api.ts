@@ -283,4 +283,19 @@ export const api = {
     if (params.to_date) q.set('to_date', params.to_date)
     return request<AuditLogEntry[]>(`/audit-logs?${q.toString()}`, {}, token)
   },
+  sendSupportTicket(
+    token: string,
+    payload: {
+      category: 'bug' | 'improvement' | 'other'
+      subject: string
+      message: string
+      page_url?: string | null
+    },
+  ) {
+    return request<{ ok: boolean; message: string }>(
+      '/support/tickets',
+      { method: 'POST', body: JSON.stringify(payload) },
+      token,
+    )
+  },
 }

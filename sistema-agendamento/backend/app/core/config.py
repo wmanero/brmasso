@@ -21,6 +21,15 @@ class Settings(BaseSettings):
     therapist_2_password: str = "troque-esta-senha"
     therapist_2_color: str = "#0d9488"
 
+    support_email_to: str = "matheus@connectcode.com.br"
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
+    smtp_use_tls: bool = True
+    smtp_use_ssl: bool = False
+
     model_config = SettingsConfigDict(
         env_file=(".env", "../.env"),
         env_file_encoding="utf-8",
