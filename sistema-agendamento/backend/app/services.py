@@ -7,7 +7,8 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
-from app.core.datetime_utils import coerce_for_compare, to_clinic_naive
+from app.audit import record_system_audit
+from app.core.datetime_utils import clinic_now_naive, coerce_for_compare, to_clinic_naive
 from app.core.security import get_password_hash
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
 from app.schemas import AppointmentCreate, AppointmentRead, AppointmentSeriesSkip, UserRead
@@ -104,8 +105,52 @@ def ensure_seed_services(db: Session) -> None:
     db.commit()
 
 
+AUTO_COMPLETE_AFTER_START = timedelta(hours=1)
+
+_ACTIVE_AUTO_COMPLETE_STATUSES = frozenset(
+    {AppointmentStatus.scheduled, AppointmentStatus.confirmed}
+)
+
+
 def appointment_end(starts_at: datetime, duration_minutes: int) -> datetime:
     return starts_at + timedelta(minutes=duration_minutes)
+
+
+def auto_complete_past_appointments(db: Session) -> int:
+    """Marca como realizado agendamentos ativos 1h+ após o horário marcado."""
+    now = clinic_now_naive()
+    cutoff = now - AUTO_COMPLETE_AFTER_START
+    rows = db.scalars(
+        select(Appointment)
+        .where(
+            Appointment.status.in_(_ACTIVE_AUTO_COMPLETE_STATUSES),
+            Appointment.starts_at < cutoff,
+        )
+        .options(joinedload(Appointment.client))
+    ).all()
+    if not rows:
+        return 0
+
+    for appointment in rows:
+        old_status = appointment.status
+        appointment.status = AppointmentStatus.completed
+        client_name = appointment.client.full_name if appointment.client else "Cliente"
+        record_system_audit(
+            db,
+            action="appointments.auto_complete",
+            summary=f"Marcou como realizado automaticamente: {client_name}",
+            details={
+                "appointment_id": appointment.id,
+                "client_id": appointment.client_id,
+                "therapist_id": appointment.therapist_id,
+                "starts_at": appointment.starts_at.isoformat(),
+                "old_status": old_status.value,
+                "new_status": AppointmentStatus.completed.value,
+                "rule": "starts_at + 1h",
+            },
+        )
+    db.commit()
+    return len(rows)
 
 
 def intervals_overlap(start_a: datetime, end_a: datetime, start_b: datetime, end_b: datetime) -> bool:
@@ -289,6 +334,7 @@ def list_appointments_in_range(
     range_end: datetime | None,
     therapist_id: int | None = None,
 ) -> list[AppointmentRead]:
+    auto_complete_past_appointments(db)
     stmt = select(Appointment).options(
         joinedload(Appointment.client),
         joinedload(Appointment.therapist),

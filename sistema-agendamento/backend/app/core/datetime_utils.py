@@ -13,3 +13,8 @@ def to_clinic_naive(value: datetime) -> datetime:
 
 def coerce_for_compare(a: datetime, b: datetime) -> tuple[datetime, datetime]:
     return to_clinic_naive(a), to_clinic_naive(b)
+
+
+def clinic_now_naive() -> datetime:
+    """Agora no fuso da clínica, sem tzinfo (igual aos valores em `appointments.starts_at`)."""
+    return datetime.now(CLINIC_TZ).replace(tzinfo=None)

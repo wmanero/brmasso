@@ -9,6 +9,7 @@ from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.models import Appointment, AppointmentStatus, Client, UserRole
+from app.services import auto_complete_past_appointments
 
 _STATUS_CSV_LABELS: dict[AppointmentStatus, str] = {
     AppointmentStatus.scheduled: "Agendado",
@@ -26,6 +27,7 @@ def month_range(year: int, month: int) -> tuple[datetime, datetime]:
 
 
 def month_summary(db: Session, *, year: int, month: int) -> dict:
+    auto_complete_past_appointments(db)
     start, end = month_range(year, month)
     rows = db.scalars(
         select(Appointment)
@@ -88,6 +90,7 @@ def clients_return_list(
     months_without_visit: int = 3,
     limit: int = 200,
 ) -> list[dict]:
+    auto_complete_past_appointments(db)
     if months_without_visit < 1:
         months_without_visit = 1
     cutoff = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(
@@ -157,6 +160,7 @@ def appointments_in_month_query(
     therapist_id: int | None = None,
     status: AppointmentStatus | None = None,
 ) -> list[Appointment]:
+    auto_complete_past_appointments(db)
     start, end = month_range(year, month)
     stmt = (
         select(Appointment)

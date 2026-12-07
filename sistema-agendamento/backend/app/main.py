@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,9 +8,21 @@ from app.api import router
 from app.core.config import get_settings
 from app.db.schema_patches import ensure_optional_columns
 from app.db.session import Base, SessionLocal, engine
-from app.services import ensure_seed_services, ensure_seed_users
+from app.services import auto_complete_past_appointments, ensure_seed_services, ensure_seed_users
+
+AUTO_COMPLETE_INTERVAL_SECONDS = 30 * 60
 
 settings = get_settings()
+
+
+async def _appointment_auto_complete_loop() -> None:
+    while True:
+        await asyncio.sleep(AUTO_COMPLETE_INTERVAL_SECONDS)
+        with SessionLocal() as db:
+            try:
+                auto_complete_past_appointments(db)
+            except Exception:
+                db.rollback()
 
 
 @asynccontextmanager
@@ -19,7 +32,14 @@ async def lifespan(_: FastAPI):
     with SessionLocal() as db:
         ensure_seed_users(db)
         ensure_seed_services(db)
-    yield
+        auto_complete_past_appointments(db)
+    task = asyncio.create_task(_appointment_auto_complete_loop())
+    try:
+        yield
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
 
 
 app = FastAPI(title=settings.project_name, lifespan=lifespan)

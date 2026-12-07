@@ -43,6 +43,24 @@ def record_audit(
     db.flush()
 
 
+def record_system_audit(
+    db: Session,
+    *,
+    action: str,
+    summary: str,
+    details: dict[str, Any] | None = None,
+) -> None:
+    row = AuditLog(
+        user_id=None,
+        user_name="Sistema",
+        action=action,
+        summary=summary,
+        details_json=json.dumps(details, ensure_ascii=False) if details else None,
+    )
+    db.add(row)
+    db.flush()
+
+
 def list_audit_logs(
     db: Session,
     *,
