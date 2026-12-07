@@ -77,9 +77,9 @@ export function AppShell() {
     <div className="min-h-dvh bg-zinc-100 lg:flex">
       {/* Sidebar — desktop */}
       <aside className="hidden lg:flex lg:w-56 lg:shrink-0 lg:flex-col lg:border-r lg:border-zinc-200 lg:bg-white xl:w-60">
-        <div className="border-b border-zinc-200 px-4 py-4">
+        <div className="border-b border-zinc-200 px-4 py-3.5">
           <p className="text-xs font-medium uppercase tracking-wide text-violet-700">Agenda interna</p>
-          <EspacoBrandLogo size="md" className="mt-2" />
+          <EspacoBrandLogo variant="compact" size="md" className="mt-2" />
           {user ? (
             <p className="mt-2 text-sm text-zinc-600">
               Logada como <span className="font-medium text-zinc-800">{user.full_name}</span>
@@ -174,7 +174,7 @@ export function AppShell() {
           <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-wide text-zinc-500">Agenda interna</p>
-              <EspacoBrandLogo size="sm" className="mt-1" />
+              <EspacoBrandLogo variant="compact" size="sm" className="mt-1" />
             </div>
             <button
               type="button"
