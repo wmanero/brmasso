@@ -100,7 +100,7 @@ export function MobileBottomNav({ items }: MobileBottomNavProps) {
       className="fixed inset-x-0 bottom-0 z-10 border-t border-zinc-200 bg-white/95 backdrop-blur lg:hidden"
       style={{ paddingBottom: 'max(0.375rem, env(safe-area-inset-bottom))' }}
     >
-      <div className="mx-auto flex max-w-lg px-1">
+      <div className="flex w-full px-1">
         {items.map((item) =>
           item.kind === 'link' ? (
             <MobileNavItem key={item.key} to={item.to} label={item.label} end={item.end} accent={item.accent}>

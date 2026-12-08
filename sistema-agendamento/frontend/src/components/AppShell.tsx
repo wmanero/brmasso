@@ -171,7 +171,7 @@ export function AppShell() {
       {/* Conteúdo + header mobile */}
       <div className="flex min-h-dvh min-w-0 flex-1 flex-col">
         <header className="sticky top-0 z-10 border-b border-zinc-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-          <div className="mx-auto flex max-w-lg items-center justify-between gap-3">
+          <div className="flex w-full items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="text-xs uppercase tracking-wide text-zinc-500">Agenda interna</p>
               <EspacoBrandLogo variant="compact" size="sm" className="mt-1" />
@@ -185,7 +185,7 @@ export function AppShell() {
             </button>
           </div>
           {user ? (
-            <p className="mx-auto mt-2 max-w-lg text-sm text-zinc-600">
+            <p className="mt-2 text-sm text-zinc-600">
               Logada como <span className="font-medium">{user.full_name}</span>
               {isStaffAdmin(user) ? (
                 <span className="ml-1.5 rounded-md bg-zinc-200 px-1.5 py-0.5 text-xs font-semibold uppercase text-zinc-700">
@@ -197,7 +197,7 @@ export function AppShell() {
         </header>
 
         <main className="flex-1 px-4 py-4 pb-28 lg:px-4 lg:py-6 lg:pb-8 xl:px-5">
-          <div className="mx-auto w-full max-w-lg lg:mx-0 lg:max-w-none">
+          <div className="w-full lg:max-w-none">
             {mobileBack ? (
               <div className="mb-4 lg:hidden">
                 <BackLink to={mobileBack.to} destination={mobileBack.destination} />
