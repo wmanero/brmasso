@@ -20,7 +20,7 @@ type Props = {
 }
 
 export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Props) {
-  const { token, user } = useAuth()
+  const { token, user, loading: authLoading } = useAuth()
   const [editing, setEditing] = useState(false)
   const [clients, setClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
@@ -167,6 +167,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
                 <AppointmentWhatsAppActions
                   appointment={appointment}
                   loggedInUserId={user?.id}
+                  authLoading={authLoading}
                   therapistWhatsappDisplay={
                     canAccessAllAppointments(user) ? null : user?.whatsapp_phone
                   }

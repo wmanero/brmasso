@@ -18,13 +18,17 @@ export function buildWhatsAppSendUrl(clientPhone: string, message: string): stri
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
 
+function sameTherapist(appointmentTherapistId: number, loggedInUserId: number): boolean {
+  return Number(appointmentTherapistId) === Number(loggedInUserId)
+}
+
 export function canSendAppointmentWhatsApp(
   appointment: Appointment,
   loggedInUserId: number | undefined,
   options?: { allowAllTherapists?: boolean; templateKind?: WhatsAppTemplateKind },
 ): boolean {
-  if (!loggedInUserId) return false
-  if (!options?.allowAllTherapists && appointment.therapist_id !== loggedInUserId) return false
+  if (loggedInUserId == null) return false
+  if (!options?.allowAllTherapists && !sameTherapist(appointment.therapist_id, loggedInUserId)) return false
   const kind = options?.templateKind ?? 'confirmation'
   if (kind === 'cancellation') {
     if (appointment.status !== 'cancelled') return false
