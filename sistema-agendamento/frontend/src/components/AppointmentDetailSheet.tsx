@@ -326,7 +326,15 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
                 <select
                   required
                   value={form.therapist_id}
-                  onChange={(e) => setForm((f) => ({ ...f, therapist_id: e.target.value }))}
+                  onChange={(e) => {
+                    const therapistId = e.target.value
+                    const therapist = therapists.find((t) => String(t.id) === therapistId)
+                    setForm((f) => ({
+                      ...f,
+                      therapist_id: therapistId,
+                      calendar_color: therapist?.calendar_color ?? f.calendar_color,
+                    }))
+                  }}
                   className="field-select mt-1 py-2"
                 >
                   {therapists.map((t) => (
