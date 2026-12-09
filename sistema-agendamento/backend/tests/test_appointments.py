@@ -1,0 +1,155 @@
+from __future__ import annotations
+
+from app.core.config import get_settings
+from tests.conftest import TI_TEST_EMAIL, TI_TEST_PASSWORD
+
+FUTURE_START = "2030-06-15T10:00:00"
+FUTURE_START_OVERLAP = "2030-06-15T10:30:00"
+
+
+def _login(client, email: str, password: str) -> str:
+    response = client.post("/api/v1/auth/login", json={"email": email, "password": password})
+    assert response.status_code == 200
+    return response.json()["access_token"]
+
+
+def _auth(token: str) -> dict[str, str]:
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _create_client(client, token: str, name: str = "Cliente Teste") -> int:
+    response = client.post(
+        "/api/v1/clients",
+        headers=_auth(token),
+        json={"full_name": name, "phone": "(11) 98765-4321"},
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+def _therapist_ids(client, token: str) -> tuple[int, int]:
+    response = client.get("/api/v1/therapists", headers=_auth(token))
+    assert response.status_code == 200
+    therapists = response.json()
+    assert len(therapists) >= 2
+    return therapists[0]["id"], therapists[1]["id"]
+
+
+def _create_appointment(client, token: str, *, client_id: int, therapist_id: int, starts_at: str) -> int:
+    response = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": therapist_id,
+            "service_name": "Massagem Relaxante",
+            "starts_at": starts_at,
+            "duration_minutes": 60,
+        },
+    )
+    assert response.status_code == 201, response.text
+    return response.json()["id"]
+
+
+def test_conflict_same_therapist(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    client_id = _create_client(client, token)
+    t1, _ = _therapist_ids(client, token)
+
+    _create_appointment(client, token, client_id=client_id, therapist_id=t1, starts_at=FUTURE_START)
+    conflict = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": t1,
+            "service_name": "Massagem Relaxante",
+            "starts_at": FUTURE_START_OVERLAP,
+            "duration_minutes": 60,
+        },
+    )
+    assert conflict.status_code == 409
+
+
+def test_no_conflict_different_therapists(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    client_id = _create_client(client, token)
+    t1, t2 = _therapist_ids(client, token)
+
+    first = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": t1,
+            "service_name": "Massagem Relaxante",
+            "starts_at": FUTURE_START,
+            "duration_minutes": 60,
+        },
+    )
+    second = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": t2,
+            "service_name": "Massagem Relaxante",
+            "starts_at": FUTURE_START,
+            "duration_minutes": 60,
+        },
+    )
+    assert first.status_code == 201
+    assert second.status_code == 201
+
+
+def test_delete_own_appointment(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    me = client.get("/api/v1/auth/me", headers=_auth(token)).json()
+    client_id = _create_client(client, token)
+    appt_id = _create_appointment(
+        client, token, client_id=client_id, therapist_id=me["id"], starts_at=FUTURE_START
+    )
+
+    deleted = client.delete(f"/api/v1/appointments/{appt_id}", headers=_auth(token))
+    assert deleted.status_code == 204
+    assert client.get(f"/api/v1/appointments/{appt_id}", headers=_auth(token)).status_code == 404
+
+
+def test_delete_other_therapist_forbidden(client):
+    settings = get_settings()
+    t1_token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    t2_token = _login(client, settings.therapist_2_email, settings.therapist_2_password)
+    _, t2_id = _therapist_ids(client, t1_token)
+    client_id = _create_client(client, t1_token)
+    appt_id = _create_appointment(
+        client, t1_token, client_id=client_id, therapist_id=t2_id, starts_at="2030-06-16T10:00:00"
+    )
+
+    forbidden = client.delete(f"/api/v1/appointments/{appt_id}", headers=_auth(t1_token))
+    assert forbidden.status_code == 403
+
+
+def test_delete_as_ti_and_audit(client):
+    settings = get_settings()
+    t1_token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    ti_token = _login(client, TI_TEST_EMAIL, TI_TEST_PASSWORD)
+    me = client.get("/api/v1/auth/me", headers=_auth(t1_token)).json()
+    client_id = _create_client(client, t1_token)
+    appt_id = _create_appointment(
+        client, t1_token, client_id=client_id, therapist_id=me["id"], starts_at="2030-06-17T10:00:00"
+    )
+
+    deleted = client.delete(f"/api/v1/appointments/{appt_id}", headers=_auth(ti_token))
+    assert deleted.status_code == 204
+
+    logs = client.get(
+        "/api/v1/audit-logs",
+        headers=_auth(ti_token),
+        params={"action_prefix": "appointments.delete", "limit": 10},
+    )
+    assert logs.status_code == 200
+    entries = logs.json()
+    assert any(row["action"] == "appointments.delete" for row in entries)

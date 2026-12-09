@@ -7,6 +7,7 @@ Este diretório concentra o novo produto de forma isolada do site público (`fro
 ## Documentação
 
 - **[docs/PLANEJAMENTO.md](./docs/PLANEJAMENTO.md)** — stacks, arquitetura, modelo de dados, fases e deploy no OCI (Oracle Cloud).
+- **[docs/TESTES.md](./docs/TESTES.md)** — como rodar testes automatizados (pytest + Vitest).
 
 ## Decisões fechadas
 

@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI
@@ -33,13 +34,16 @@ async def lifespan(_: FastAPI):
         ensure_seed_users(db)
         ensure_seed_services(db)
         auto_complete_past_appointments(db)
-    task = asyncio.create_task(_appointment_auto_complete_loop())
+    task = None
+    if os.getenv("DISABLE_AUTO_COMPLETE_LOOP") != "1":
+        task = asyncio.create_task(_appointment_auto_complete_loop())
     try:
         yield
     finally:
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
+        if task is not None:
+            task.cancel()
+            with suppress(asyncio.CancelledError):
+                await task
 
 
 app = FastAPI(title=settings.project_name, lifespan=lifespan)
