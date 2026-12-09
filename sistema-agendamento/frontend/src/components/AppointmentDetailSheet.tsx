@@ -8,7 +8,8 @@ import { AppointmentAnamnesisBadges } from './AppointmentAnamnesisBadges'
 import { AppointmentColorField } from './AppointmentColorField'
 import { AppointmentWhatsAppActions } from './AppointmentWhatsAppActions'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
-import { normalizeServiceName, ServiceSelect } from './ServiceSelect'
+import { normalizeServiceName } from '../lib/serviceNames'
+import { ServiceSelect } from './ServiceSelect'
 import { datetimeLocalFieldToApi, formatDateTime, toDatetimeLocalField } from '../lib/datetime'
 import { canAccessAllAppointments, canDeleteAppointment } from '../lib/roles'
 import type { Anamnesis, Appointment, AppointmentStatus, Client, Service, User } from '../types'
@@ -93,6 +94,10 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
   async function handleSave(event: FormEvent) {
     event.preventDefault()
     if (!token) return
+    if (!form.service_name.trim()) {
+      setError('Selecione ao menos um serviço')
+      return
+    }
     setError('')
     setBusy(true)
     try {
@@ -203,7 +208,9 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
             <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(appointment.status)}`}>
               {statusLabel(appointment.status)}
             </span>
-            <h2 className="mt-2 text-lg font-semibold text-zinc-900 lg:text-xl">{appointment.service_name}</h2>
+            <h2 className="mt-2 break-words text-lg font-semibold text-zinc-900 lg:text-xl">
+              {appointment.service_name}
+            </h2>
             <p className="text-sm text-zinc-600">{formatDateTime(appointment.starts_at)} · {appointment.duration_minutes} min</p>
           </div>
           <button
@@ -322,14 +329,11 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
                 value={form.starts_at}
                 onChange={(starts_at) => setForm((f) => ({ ...f, starts_at }))}
               />
-              <label className="block text-sm">
-                Serviço
+              <div className="block text-sm sm:col-span-2">
+                Serviços
                 <ServiceSelect
-                  required
-                  allowLegacy
                   services={services}
                   value={form.service_name}
-                  className="field-select mt-1 py-2"
                   onChange={(title, duration) =>
                     setForm((f) => ({
                       ...f,
@@ -338,17 +342,19 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
                     }))
                   }
                 />
-              </label>
-              <label className="block text-sm">
-                Duração (min)
-                <input
-                  type="number"
-                  min={1}
-                  required
-                  value={form.duration_minutes}
-                  onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
-                  className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
-                />
+              </div>
+              <label className="block text-sm sm:col-span-2">
+                <span className="flex items-center gap-4">
+                  Duração (min)
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={form.duration_minutes}
+                    onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
+                    className="w-16 rounded-xl border border-zinc-300 px-2 py-2 text-center"
+                  />
+                </span>
               </label>
               <AppointmentColorField
                 className="sm:col-span-2"

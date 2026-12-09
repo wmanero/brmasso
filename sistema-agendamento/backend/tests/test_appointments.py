@@ -153,3 +153,39 @@ def test_delete_as_ti_and_audit(client):
     assert logs.status_code == 200
     entries = logs.json()
     assert any(row["action"] == "appointments.delete" for row in entries)
+
+
+def test_appointment_stores_multiple_services(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    client_id = _create_client(client, token)
+    therapist_id, _ = _therapist_ids(client, token)
+    service_name = " + ".join(["Massagem Relaxante"] * 6)
+    assert len(service_name) > 120
+
+    created = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": therapist_id,
+            "service_name": service_name,
+            "starts_at": "2030-06-18T10:00:00",
+            "duration_minutes": 100,
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["service_name"] == service_name
+
+    too_long = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": therapist_id,
+            "service_name": "A" * 1001,
+            "starts_at": "2030-06-18T15:00:00",
+            "duration_minutes": 50,
+        },
+    )
+    assert too_long.status_code == 422

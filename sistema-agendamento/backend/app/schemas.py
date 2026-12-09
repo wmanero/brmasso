@@ -188,7 +188,7 @@ class AnamnesisRead(BaseModel):
 class AppointmentCreate(BaseModel):
     client_id: int
     therapist_id: int
-    service_name: str = Field(min_length=2, max_length=120)
+    service_name: str = Field(min_length=2, max_length=1000)
     starts_at: datetime
     duration_minutes: int = Field(default=60, ge=1, le=9999)
     status: AppointmentStatus = AppointmentStatus.scheduled
@@ -213,7 +213,7 @@ class AppointmentSeriesResult(BaseModel):
 class AppointmentUpdate(BaseModel):
     client_id: int | None = None
     therapist_id: int | None = None
-    service_name: str | None = Field(default=None, min_length=2, max_length=120)
+    service_name: str | None = Field(default=None, min_length=2, max_length=1000)
     starts_at: datetime | None = None
     duration_minutes: int | None = Field(default=None, ge=1, le=9999)
     status: AppointmentStatus | None = None

@@ -24,6 +24,24 @@ def _ensure_postgres_user_role_ti(engine: Engine) -> None:
         )
 
 
+def _widen_appointment_service_name(engine: Engine) -> None:
+    """Sessoes podem ter varios servicos no mesmo texto (ex.: 'A + B')."""
+    if engine.dialect.name != "postgresql":
+        return
+    insp = inspect(engine)
+    if "appointments" not in set(insp.get_table_names()):
+        return
+    columns = {c["name"]: c for c in insp.get_columns("appointments")}
+    column = columns.get("service_name")
+    if column is None:
+        return
+    length = getattr(column["type"], "length", None)
+    if length is None or length >= 1000:
+        return
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE appointments ALTER COLUMN service_name TYPE VARCHAR(1000)"))
+
+
 def ensure_optional_columns(engine: Engine) -> None:
     """Adiciona colunas novas em bancos ja existentes (create_all nao altera tabelas)."""
     _ensure_postgres_user_role_ti(engine)
@@ -62,3 +80,4 @@ def ensure_optional_columns(engine: Engine) -> None:
                         """
                     )
                 )
+        _widen_appointment_service_name(engine)

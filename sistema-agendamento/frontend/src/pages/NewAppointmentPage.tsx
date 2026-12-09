@@ -98,6 +98,10 @@ export function NewAppointmentPage() {
       setError('Selecione um cliente na lista')
       return
     }
+    if (!form.service_name.trim()) {
+      setError('Selecione ao menos um serviço')
+      return
+    }
     const payload = {
       client_id: Number(form.client_id),
       therapist_id: Number(form.therapist_id),
@@ -141,25 +145,13 @@ export function NewAppointmentPage() {
         onSubmit={handleSubmit}
         className="grid grid-cols-1 gap-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:max-w-4xl lg:gap-6 lg:p-8"
       >
-        <div className="sm:col-span-2">
-          <ClientSearchField
-            required
-            clients={clients}
-            recentClients={recentClients}
-            value={form.client_id}
-            onChange={(client_id) => setForm((f) => ({ ...f, client_id }))}
-          />
-        </div>
-
-        {form.client_id ? (
-          <div className="sm:col-span-2">
-            <ClientAnamnesisBookingAlerts
-              clientId={Number(form.client_id)}
-              hints={clientHints}
-              loading={clientHintsLoading}
-            />
-          </div>
-        ) : null}
+        <ClientSearchField
+          required
+          clients={clients}
+          recentClients={recentClients}
+          value={form.client_id}
+          onChange={(client_id) => setForm((f) => ({ ...f, client_id }))}
+        />
 
         <label className="block text-sm">
           Profissional
@@ -186,20 +178,29 @@ export function NewAppointmentPage() {
           </select>
         </label>
 
+        {form.client_id ? (
+          <div className="sm:col-span-2">
+            <ClientAnamnesisBookingAlerts
+              clientId={Number(form.client_id)}
+              hints={clientHints}
+              loading={clientHintsLoading}
+            />
+          </div>
+        ) : null}
+
         <AppointmentDateTimeFields
           value={form.starts_at}
           onChange={(starts_at) => setForm((f) => ({ ...f, starts_at }))}
         />
 
-        <label className="block text-sm">
+        <div className="block text-sm sm:col-span-2">
           <span className="flex flex-wrap items-center justify-between gap-2">
-            Serviço
+            Serviços
             <Link to="/servicos" className="text-xs font-medium text-violet-700 hover:text-violet-900">
               Gerenciar serviços
             </Link>
           </span>
           <ServiceSelect
-            required
             services={services}
             value={form.service_name}
             onChange={(title, duration) =>
@@ -210,41 +211,33 @@ export function NewAppointmentPage() {
               }))
             }
           />
-        </label>
+        </div>
 
-        <label className="block text-sm">
-          Duração (min)
-          <input
-            type="number"
-            min={1}
-            required
-            value={form.duration_minutes}
-            onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
-            className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
-          />
-          <span className="mt-1 block text-xs text-zinc-500">
-            Valor livre; ao escolher o serviço, a duração padrão só preenche como sugestão.
-          </span>
-        </label>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
+          <label className="flex items-center gap-3 text-sm">
+            Duração (min)
+            <input
+              type="number"
+              min={1}
+              required
+              value={form.duration_minutes}
+              onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
+              className="w-16 rounded-xl border border-zinc-300 px-2 py-2 text-center text-base"
+            />
+          </label>
 
-        <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-4 sm:col-span-2">
-          <label className="flex cursor-pointer items-start gap-3">
+          <label className="flex items-center gap-2 text-sm" title="Mesmo dia e horário nas próximas semanas">
             <input
               type="checkbox"
               checked={repeatWeekly}
               onChange={(e) => setRepeatWeekly(e.target.checked)}
-              className="mt-1 h-4 w-4 rounded border-zinc-300"
+              className="h-4 w-4 rounded border-zinc-300"
             />
-            <span className="text-sm">
-              <span className="font-medium text-zinc-900">Repetir semanalmente</span>
-              <span className="mt-0.5 block text-zinc-600">
-                Mesmo dia e horário nas próximas semanas (ex.: toda terça às 15h).
-              </span>
-            </span>
+            <span className="font-medium text-zinc-900">Repetir semanalmente</span>
           </label>
           {repeatWeekly ? (
-            <label className="mt-3 block text-sm">
-              Quantas sessoes (inclui a primeira)
+            <label className="flex items-center gap-2 text-sm">
+              Sessões
               <input
                 type="number"
                 min={2}
@@ -252,17 +245,21 @@ export function NewAppointmentPage() {
                 required
                 value={weeklyOccurrences}
                 onChange={(e) => setWeeklyOccurrences(Number(e.target.value))}
-                className="mt-1 w-full max-w-[8rem] rounded-xl border border-zinc-300 px-3 py-2"
+                title="Inclui a primeira"
+                className="w-16 rounded-xl border border-zinc-300 px-2 py-2 text-center"
               />
             </label>
           ) : null}
-        </div>
 
-        <AppointmentColorField
-          className="sm:col-span-2"
-          value={form.calendar_color}
-          onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
-        />
+          <AppointmentColorField
+            inline
+            value={form.calendar_color}
+            onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
+          />
+        </div>
+        <p className="text-xs text-zinc-500 sm:col-span-2">
+          A maior duração dos serviços marcados entra como sugestão. Você pode alterar.
+        </p>
 
         <label className="block text-sm sm:col-span-2">
           Observações

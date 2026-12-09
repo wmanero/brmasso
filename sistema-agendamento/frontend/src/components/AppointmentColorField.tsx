@@ -2,9 +2,32 @@ type Props = {
   value: string
   onChange: (value: string) => void
   className?: string
+  inline?: boolean
 }
 
-export function AppointmentColorField({ value, onChange, className = '' }: Props) {
+export function AppointmentColorField({ value, onChange, className = '', inline = false }: Props) {
+  if (inline) {
+    return (
+      <label className={`flex items-center gap-3 text-sm ${className}`}>
+        Cor na agenda
+        <input
+          type="color"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className="h-9 w-11 cursor-pointer rounded-lg border border-zinc-300 bg-white p-1"
+        />
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          pattern="^#[0-9A-Fa-f]{6}$"
+          className="w-[5.5rem] rounded-xl border border-zinc-300 px-2 py-2 text-center font-mono text-sm uppercase"
+          aria-label="Código hexadecimal da cor"
+        />
+      </label>
+    )
+  }
+
   return (
     <label className={`block text-sm ${className}`}>
       Cor na agenda

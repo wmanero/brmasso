@@ -101,7 +101,7 @@ class Appointment(Base):
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     client_id: Mapped[int] = mapped_column(ForeignKey("clients.id"))
     therapist_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    service_name: Mapped[str] = mapped_column(String(120))
+    service_name: Mapped[str] = mapped_column(String(1000))
     starts_at: Mapped[datetime] = mapped_column(DateTime, index=True)
     duration_minutes: Mapped[int] = mapped_column(Integer, default=60)
     status: Mapped[AppointmentStatus] = mapped_column(
