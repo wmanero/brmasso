@@ -790,6 +790,8 @@ def update_appointment(
         data["starts_at"] = to_clinic_naive(data["starts_at"])
     for key, value in data.items():
         setattr(appointment, key, value)
+    if appointment.is_courtesy:
+        appointment.is_paid = False
 
     if appointment.status != AppointmentStatus.cancelled:
         conflict = find_therapist_conflict(

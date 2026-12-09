@@ -187,6 +187,8 @@ def appointments_export_csv(appointments: list[Appointment]) -> str:
             "Serviço",
             "Duração (min)",
             "Status",
+            "Cortesia",
+            "Pago",
             "Observações",
         ]
     )
@@ -204,6 +206,8 @@ def appointments_export_csv(appointments: list[Appointment]) -> str:
                 appt.service_name,
                 appt.duration_minutes,
                 _STATUS_CSV_LABELS.get(appt.status, appt.status.value),
+                "Sim" if appt.is_courtesy else "Não",
+                "Sim" if appt.is_paid and not appt.is_courtesy else "Não",
                 notes,
             ]
         )

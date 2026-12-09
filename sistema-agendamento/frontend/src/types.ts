@@ -97,6 +97,8 @@ export type Appointment = {
   duration_minutes: number
   status: AppointmentStatus
   notes: string | null
+  is_courtesy?: boolean
+  is_paid?: boolean
   client_name?: string | null
   client_phone?: string | null
   therapist_name?: string | null

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AppointmentAnamnesisBadges } from '../components/AppointmentAnamnesisBadges'
+import { CourtesyBadge } from '../components/CourtesyField'
+import { AppointmentBillingBadge, PaymentBadge } from '../components/PaymentField'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
@@ -195,6 +197,18 @@ export function AgendaPage() {
               />
               Contraindicação (última ficha)
             </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CourtesyBadge />
+              Cortesia, sem cobrança
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <PaymentBadge paid={false} />
+              Ainda não pago
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <PaymentBadge paid />
+              Pago
+            </span>
           </p>
         </div>
         <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap lg:justify-end lg:gap-2">
@@ -263,7 +277,9 @@ export function AgendaPage() {
           return (
             <section
               key={day.toISOString()}
-              className="flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white p-3 shadow-sm lg:p-3.5"
+              className={`flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white shadow-sm ${
+                viewMode === 'week' ? 'px-1.5 py-2' : 'p-3 lg:p-3.5'
+              }`}
             >
               {viewMode === 'week' ? (
                 <button
@@ -298,7 +314,9 @@ export function AgendaPage() {
                         type="button"
                         onClick={() => setSelected(appt)}
                         aria-label={`Abrir detalhes: ${appt.client_name}, ${formatTime(appt.starts_at)}`}
-                        className="group w-full min-w-0 p-3 text-left transition hover:bg-white active:bg-white lg:p-3.5"
+                        className={`group w-full min-w-0 text-left transition hover:bg-white active:bg-white ${
+                          viewMode === 'week' ? 'px-1.5 py-2' : 'p-3 lg:p-3.5'
+                        }`}
                       >
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
@@ -308,7 +326,6 @@ export function AgendaPage() {
                             >
                               {statusLabel(appt.status)}
                             </span>
-                            <AppointmentAnamnesisBadges appointment={appt} />
                           </div>
                           <span
                             className="shrink-0 text-zinc-400 transition group-hover:text-violet-600"
@@ -316,6 +333,10 @@ export function AgendaPage() {
                           >
                             ›
                           </span>
+                        </div>
+                        <div className="mt-1.5 flex flex-nowrap items-center gap-0.5">
+                          <AppointmentBillingBadge appointment={appt} compact={viewMode === 'week'} />
+                          <AppointmentAnamnesisBadges appointment={appt} compact={viewMode === 'week'} />
                         </div>
                         <p className="mt-1.5 text-sm font-medium leading-snug text-zinc-800">{appt.client_name}</p>
                         <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>

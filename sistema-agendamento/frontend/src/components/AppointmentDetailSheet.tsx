@@ -6,6 +6,8 @@ import { api, ApiError } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { AppointmentAnamnesisBadges } from './AppointmentAnamnesisBadges'
 import { AppointmentColorField } from './AppointmentColorField'
+import { CourtesyField } from './CourtesyField'
+import { AppointmentBillingBadge, PaymentField } from './PaymentField'
 import { AppointmentWhatsAppActions } from './AppointmentWhatsAppActions'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
 import { normalizeServiceName } from '../lib/serviceNames'
@@ -40,6 +42,8 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
     status: appointment.status,
     notes: appointment.notes ?? '',
     calendar_color: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
+    is_courtesy: Boolean(appointment.is_courtesy),
+    is_paid: Boolean(appointment.is_paid) && !appointment.is_courtesy,
   })
 
   useEffect(() => {
@@ -52,6 +56,8 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
       status: appointment.status,
       notes: appointment.notes ?? '',
       calendar_color: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
+      is_courtesy: Boolean(appointment.is_courtesy),
+      is_paid: Boolean(appointment.is_paid) && !appointment.is_courtesy,
     })
     setEditing(false)
     setDeleteConfirmOpen(false)
@@ -110,6 +116,8 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
         status: form.status,
         notes: form.notes.trim() || null,
         calendar_color: form.calendar_color,
+        is_courtesy: form.is_courtesy,
+        is_paid: form.is_courtesy ? false : form.is_paid,
       })
       onUpdated(updated)
       setEditing(false)
@@ -231,7 +239,10 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
               <div className="rounded-xl bg-zinc-50 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-medium uppercase text-zinc-500">Cliente</p>
-                  <AppointmentAnamnesisBadges appointment={appointment} />
+                  <span className="inline-flex shrink-0 flex-nowrap items-center gap-1">
+                    <AppointmentBillingBadge appointment={appointment} />
+                    <AppointmentAnamnesisBadges appointment={appointment} />
+                  </span>
                 </div>
                 <p className="mt-0.5 font-medium text-zinc-900">{appointment.client_name}</p>
                 <Link
@@ -343,8 +354,8 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
                   }
                 />
               </div>
-              <label className="block text-sm sm:col-span-2">
-                <span className="flex items-center gap-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-3 sm:col-span-2">
+                <label className="flex items-center gap-3 text-sm">
                   Duração (min)
                   <input
                     type="number"
@@ -354,13 +365,25 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
                     onChange={(e) => setForm((f) => ({ ...f, duration_minutes: e.target.value }))}
                     className="w-16 rounded-xl border border-zinc-300 px-2 py-2 text-center"
                   />
-                </span>
-              </label>
-              <AppointmentColorField
-                className="sm:col-span-2"
-                value={form.calendar_color}
-                onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
-              />
+                </label>
+                <AppointmentColorField
+                  inline
+                  value={form.calendar_color}
+                  onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
+                />
+                <CourtesyField
+                  compact
+                  checked={form.is_courtesy}
+                  onChange={(is_courtesy) =>
+                    setForm((f) => ({ ...f, is_courtesy, ...(is_courtesy ? { is_paid: false } : {}) }))
+                  }
+                />
+                <PaymentField
+                  checked={form.is_paid}
+                  disabled={form.is_courtesy}
+                  onChange={(is_paid) => setForm((f) => ({ ...f, is_paid }))}
+                />
+              </div>
               <label className="block text-sm">
                 Status
                 <select

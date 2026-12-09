@@ -189,3 +189,74 @@ def test_appointment_stores_multiple_services(client):
         },
     )
     assert too_long.status_code == 422
+
+
+def test_appointment_courtesy_is_optional(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    client_id = _create_client(client, token)
+    therapist_id, _ = _therapist_ids(client, token)
+
+    created = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": therapist_id,
+            "service_name": "Massagem Relaxante",
+            "starts_at": "2030-06-19T10:00:00",
+            "duration_minutes": 50,
+            "is_courtesy": True,
+        },
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["is_courtesy"] is True
+    assert body["is_paid"] is False
+
+    cleared = client.patch(
+        f"/api/v1/appointments/{body['id']}",
+        headers=_auth(token),
+        json={"is_courtesy": False},
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["is_courtesy"] is False
+
+    plain_id = _create_appointment(
+        client, token, client_id=client_id, therapist_id=therapist_id, starts_at="2030-06-19T15:00:00"
+    )
+    plain = client.get(f"/api/v1/appointments/{plain_id}", headers=_auth(token))
+    assert plain.status_code == 200
+    assert plain.json()["is_courtesy"] is False
+    assert plain.json()["is_paid"] is False
+
+
+def test_paid_flag_is_cleared_when_courtesy(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    client_id = _create_client(client, token)
+    therapist_id, _ = _therapist_ids(client, token)
+
+    created = client.post(
+        "/api/v1/appointments",
+        headers=_auth(token),
+        json={
+            "client_id": client_id,
+            "therapist_id": therapist_id,
+            "service_name": "Massagem Relaxante",
+            "starts_at": "2030-06-20T10:00:00",
+            "duration_minutes": 50,
+            "is_paid": True,
+        },
+    )
+    assert created.status_code == 201, created.text
+    assert created.json()["is_paid"] is True
+
+    courtesy = client.patch(
+        f"/api/v1/appointments/{created.json()['id']}",
+        headers=_auth(token),
+        json={"is_courtesy": True, "is_paid": True},
+    )
+    assert courtesy.status_code == 200, courtesy.text
+    assert courtesy.json()["is_courtesy"] is True
+    assert courtesy.json()["is_paid"] is False

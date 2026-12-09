@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.models import AppointmentStatus, UserRole
 from app.whatsapp_templates import WhatsAppTemplates
@@ -194,6 +194,14 @@ class AppointmentCreate(BaseModel):
     status: AppointmentStatus = AppointmentStatus.scheduled
     notes: str | None = None
     calendar_color: str | None = Field(default=None, min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
+    is_courtesy: bool = False
+    is_paid: bool = False
+
+    @model_validator(mode="after")
+    def courtesy_is_not_charged(self):
+        if self.is_courtesy:
+            self.is_paid = False
+        return self
 
 
 class AppointmentSeriesCreate(AppointmentCreate):
@@ -219,6 +227,8 @@ class AppointmentUpdate(BaseModel):
     status: AppointmentStatus | None = None
     notes: str | None = None
     calendar_color: str | None = Field(default=None, min_length=7, max_length=7, pattern=r"^#[0-9A-Fa-f]{6}$")
+    is_courtesy: bool | None = None
+    is_paid: bool | None = None
 
 
 class AppointmentRead(BaseModel):
@@ -232,6 +242,8 @@ class AppointmentRead(BaseModel):
     duration_minutes: int
     status: AppointmentStatus
     notes: str | None
+    is_courtesy: bool = False
+    is_paid: bool = False
     client_name: str | None = None
     client_phone: str | None = None
     therapist_name: str | None = None

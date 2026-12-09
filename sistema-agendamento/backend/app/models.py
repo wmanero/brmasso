@@ -110,6 +110,8 @@ class Appointment(Base):
     )
     notes: Mapped[str | None] = mapped_column(Text, nullable=True)
     calendar_color: Mapped[str | None] = mapped_column(String(7), nullable=True)
+    is_courtesy: Mapped[bool] = mapped_column(default=False)
+    is_paid: Mapped[bool] = mapped_column(default=False)
 
     client: Mapped[Client] = relationship(back_populates="appointments")
     therapist: Mapped[User] = relationship(back_populates="appointments")

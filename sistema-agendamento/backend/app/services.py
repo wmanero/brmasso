@@ -243,6 +243,8 @@ def serialize_appointment(
         duration_minutes=appointment.duration_minutes,
         status=appointment.status,
         notes=appointment.notes,
+        is_courtesy=bool(appointment.is_courtesy),
+        is_paid=bool(appointment.is_paid) and not bool(appointment.is_courtesy),
         client_name=appointment.client.full_name if appointment.client else None,
         client_phone=appointment.client.phone if appointment.client else None,
         therapist_name=appointment.therapist.full_name if appointment.therapist else None,

@@ -81,3 +81,19 @@ def ensure_optional_columns(engine: Engine) -> None:
                     )
                 )
         _widen_appointment_service_name(engine)
+        if "is_courtesy" not in appt_cols:
+            ddl = (
+                "ALTER TABLE appointments ADD COLUMN is_courtesy BOOLEAN NOT NULL DEFAULT FALSE"
+                if engine.dialect.name == "postgresql"
+                else "ALTER TABLE appointments ADD COLUMN is_courtesy BOOLEAN NOT NULL DEFAULT 0"
+            )
+            with engine.begin() as conn:
+                conn.execute(text(ddl))
+        if "is_paid" not in appt_cols:
+            ddl = (
+                "ALTER TABLE appointments ADD COLUMN is_paid BOOLEAN NOT NULL DEFAULT FALSE"
+                if engine.dialect.name == "postgresql"
+                else "ALTER TABLE appointments ADD COLUMN is_paid BOOLEAN NOT NULL DEFAULT 0"
+            )
+            with engine.begin() as conn:
+                conn.execute(text(ddl))

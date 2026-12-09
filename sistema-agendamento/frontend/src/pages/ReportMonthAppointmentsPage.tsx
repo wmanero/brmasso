@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
+import { AppointmentBillingBadge } from '../components/PaymentField'
 import { useAuth } from '../context/AuthContext'
 import { ApiError, api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
@@ -190,8 +191,11 @@ export function ReportMonthAppointmentsPage() {
                       >
                         <div className="min-w-0">
                           <p className="font-medium text-zinc-900">{appt.client_name}</p>
-                          <p className="mt-0.5 text-sm text-zinc-600">
-                            {formatTime(appt.starts_at)} · {appt.service_name} · {appt.duration_minutes} min
+                          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-zinc-600">
+                            <span>
+                              {formatTime(appt.starts_at)} · {appt.service_name} · {appt.duration_minutes} min
+                            </span>
+                            <AppointmentBillingBadge appointment={appt} />
                           </p>
                         </div>
                         <span

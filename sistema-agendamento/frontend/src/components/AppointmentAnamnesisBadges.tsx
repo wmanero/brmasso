@@ -3,30 +3,34 @@ import type { Appointment } from '../types'
 type Props = {
   appointment: Pick<Appointment, 'client_has_anamnesis' | 'client_has_contraindications'>
   className?: string
+  compact?: boolean
 }
 
-export function AppointmentAnamnesisBadges({ appointment, className = '' }: Props) {
+export function AppointmentAnamnesisBadges({ appointment, className = '', compact = false }: Props) {
   const { client_has_anamnesis, client_has_contraindications } = appointment
   if (!client_has_anamnesis && !client_has_contraindications) return null
 
+  const box = compact ? 'h-5 w-5' : 'h-6 w-6'
+  const icon = compact ? 'h-3 w-3' : 'h-3.5 w-3.5'
+
   return (
-    <span className={`inline-flex shrink-0 items-center gap-1 ${className}`}>
+    <span className={`inline-flex shrink-0 flex-nowrap items-center gap-1 ${className}`}>
       {client_has_anamnesis ? (
         <span
           title="Cliente com anamnese cadastrada"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-violet-100 text-violet-800"
+          className={`inline-flex ${box} items-center justify-center rounded-md bg-violet-100 text-violet-800`}
           aria-label="Anamnese cadastrada"
         >
-          <AnamnesisIcon className="h-3.5 w-3.5" />
+          <AnamnesisIcon className={icon} />
         </span>
       ) : null}
       {client_has_contraindications ? (
         <span
           title="Última anamnese com contraindicações"
-          className="inline-flex h-6 w-6 items-center justify-center rounded-md bg-amber-100 text-amber-900"
+          className={`inline-flex ${box} items-center justify-center rounded-md bg-amber-100 text-amber-900`}
           aria-label="Contraindicações na anamnese"
         >
-          <AlertIcon className="h-3.5 w-3.5" />
+          <AlertIcon className={icon} />
         </span>
       ) : null}
     </span>

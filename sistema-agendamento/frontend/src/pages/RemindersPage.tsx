@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { AppointmentAnamnesisBadges } from '../components/AppointmentAnamnesisBadges'
+import { AppointmentBillingBadge } from '../components/PaymentField'
 import { WhatsAppConfirmButton } from '../components/WhatsAppConfirmButton'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
@@ -59,7 +60,10 @@ function ReminderRow({
           >
             {statusLabel(appointment.status)}
           </span>
-          <AppointmentAnamnesisBadges appointment={appointment} />
+          <span className="inline-flex shrink-0 flex-nowrap items-center gap-1">
+            <AppointmentBillingBadge appointment={appointment} />
+            <AppointmentAnamnesisBadges appointment={appointment} />
+          </span>
         </div>
       </div>
       {canRemind ? (

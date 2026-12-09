@@ -4,6 +4,8 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { AppointmentColorField } from '../components/AppointmentColorField'
+import { CourtesyField } from '../components/CourtesyField'
+import { PaymentField } from '../components/PaymentField'
 import { ClientAnamnesisBookingAlerts } from '../components/ClientAnamnesisBookingAlerts'
 import { ClientSearchField } from '../components/ClientSearchField'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
@@ -35,6 +37,8 @@ export function NewAppointmentPage() {
     status: 'scheduled' as AppointmentStatus,
     notes: '',
     calendar_color: '#6366f1',
+    is_courtesy: false,
+    is_paid: false,
   })
 
   useEffect(() => {
@@ -111,6 +115,8 @@ export function NewAppointmentPage() {
       status: form.status,
       notes: form.notes.trim() || null,
       calendar_color: form.calendar_color,
+      is_courtesy: form.is_courtesy,
+      is_paid: form.is_courtesy ? false : form.is_paid,
     }
     try {
       if (repeatWeekly) {
@@ -226,6 +232,12 @@ export function NewAppointmentPage() {
             />
           </label>
 
+          <AppointmentColorField
+            inline
+            value={form.calendar_color}
+            onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
+          />
+
           <label className="flex items-center gap-2 text-sm" title="Mesmo dia e horário nas próximas semanas">
             <input
               type="checkbox"
@@ -251,10 +263,17 @@ export function NewAppointmentPage() {
             </label>
           ) : null}
 
-          <AppointmentColorField
-            inline
-            value={form.calendar_color}
-            onChange={(calendar_color) => setForm((f) => ({ ...f, calendar_color }))}
+          <CourtesyField
+            compact
+            checked={form.is_courtesy}
+            onChange={(is_courtesy) =>
+              setForm((f) => ({ ...f, is_courtesy, ...(is_courtesy ? { is_paid: false } : {}) }))
+            }
+          />
+          <PaymentField
+            checked={form.is_paid}
+            disabled={form.is_courtesy}
+            onChange={(is_paid) => setForm((f) => ({ ...f, is_paid }))}
           />
         </div>
         <p className="text-xs text-zinc-500 sm:col-span-2">
