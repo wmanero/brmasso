@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { NavLink } from 'react-router-dom'
+import { ReminderCountBadge } from './ReminderCountBadge'
 import {
   NavIconAccount,
   NavIconBirthdays,
@@ -16,15 +17,17 @@ type LinkItem = {
   label: string
   icon: ReactNode
   end?: boolean
+  badgeCount?: number
 }
 
 type Props = {
   open: boolean
   onClose: () => void
   showAdminUsers: boolean
+  reminderCount?: number
 }
 
-function MoreNavLink({ to, label, icon, end, onNavigate }: LinkItem & { onNavigate: () => void }) {
+function MoreNavLink({ to, label, icon, end, badgeCount, onNavigate }: LinkItem & { onNavigate: () => void }) {
   return (
     <NavLink
       to={to}
@@ -39,12 +42,15 @@ function MoreNavLink({ to, label, icon, end, onNavigate }: LinkItem & { onNaviga
       <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600 [&_svg]:h-5 [&_svg]:w-5">
         {icon}
       </span>
-      {label}
+      <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+        <span className="truncate">{label}</span>
+        {badgeCount != null ? <ReminderCountBadge count={badgeCount} /> : null}
+      </span>
     </NavLink>
   )
 }
 
-export function MobileNavMoreSheet({ open, onClose, showAdminUsers }: Props) {
+export function MobileNavMoreSheet({ open, onClose, showAdminUsers, reminderCount = 0 }: Props) {
   const [present, setPresent] = useState(open)
   const [closing, setClosing] = useState(false)
   const closeFinishedRef = useRef(false)
@@ -108,6 +114,7 @@ export function MobileNavMoreSheet({ open, onClose, showAdminUsers }: Props) {
             to="/lembretes"
             label="Lembretes (hoje / amanhã)"
             icon={<NavIconCalendar className="h-5 w-5" />}
+            badgeCount={reminderCount}
             onNavigate={close}
           />
           <p className="mt-2 px-3 pb-1 pt-2 text-xs font-semibold uppercase tracking-wide text-zinc-500">Clientes</p>

@@ -16,6 +16,8 @@ import {
   NavIconSupport,
   NavIconUsers,
 } from './NavIcons'
+import { ReminderCountBadge } from './ReminderCountBadge'
+import { useReminderCount } from '../hooks/useReminderCount'
 import { useAuth } from '../context/AuthContext'
 import { isStaffAdmin } from '../lib/roles'
 
@@ -72,6 +74,7 @@ export function AppShell() {
   const mobileBack = mobileBackTarget(pathname)
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const moreNavActive = isMobileMoreSectionPath(pathname)
+  const reminderCount = useReminderCount()
 
   return (
     <div className="min-h-dvh bg-zinc-100 lg:flex">
@@ -108,7 +111,10 @@ export function AppShell() {
               Novo agendamento
             </NavLink>
             <NavLink to="/lembretes" className={desktopSubNavClass}>
-              Lembretes (hoje / amanhã)
+              <span className="flex min-w-0 flex-1 items-center justify-between gap-2">
+                <span className="truncate">Lembretes (hoje / amanhã)</span>
+                <ReminderCountBadge count={reminderCount} />
+              </span>
             </NavLink>
           </div>
           <div className="flex flex-col gap-0.5">
@@ -244,6 +250,7 @@ export function AppShell() {
               key: 'mais',
               label: 'Mais',
               active: moreNavActive || mobileMoreOpen,
+              badgeCount: reminderCount,
               icon: <NavIconMore className="h-6 w-6" />,
               onClick: () => setMobileMoreOpen(true),
             },
@@ -253,6 +260,7 @@ export function AppShell() {
           open={mobileMoreOpen}
           onClose={() => setMobileMoreOpen(false)}
           showAdminUsers={Boolean(user && isStaffAdmin(user))}
+          reminderCount={reminderCount}
         />
       </div>
     </div>

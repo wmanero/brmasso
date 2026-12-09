@@ -43,21 +43,32 @@ function MobileNavItem({ to, label, end, accent, children }: ItemProps) {
 function MobileNavButton({
   label,
   active,
+  badgeCount,
   onClick,
   children,
 }: {
   label: string
   active?: boolean
+  badgeCount?: number
   onClick: () => void
   children: ReactNode
 }) {
   const iconWrap = active ? 'bg-violet-100 text-violet-700' : 'bg-zinc-100 text-zinc-500'
+  const badgeLabel =
+    badgeCount != null && badgeCount > 0 ? (badgeCount > 99 ? '99+' : String(badgeCount)) : null
 
   return (
     <button type="button" onClick={onClick} className="flex min-w-0 flex-1">
       <span className="flex w-full flex-col items-center gap-1 px-1 pb-1 pt-2">
-        <span className={`flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${iconWrap}`}>
+        <span
+          className={`relative flex h-11 w-11 items-center justify-center rounded-2xl transition-colors ${iconWrap}`}
+        >
           {children}
+          {badgeLabel ? (
+            <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-orange-600 px-0.5 text-[9px] font-bold leading-none text-white ring-2 ring-white">
+              {badgeLabel}
+            </span>
+          ) : null}
         </span>
         <span
           className={`max-w-full truncate text-[11px] leading-tight ${
@@ -87,6 +98,7 @@ export type MobileBottomNavItem =
       label: string
       icon: ReactNode
       active?: boolean
+      badgeCount?: number
       onClick: () => void
     }
 
@@ -107,7 +119,13 @@ export function MobileBottomNav({ items }: MobileBottomNavProps) {
               {item.icon}
             </MobileNavItem>
           ) : (
-            <MobileNavButton key={item.key} label={item.label} active={item.active} onClick={item.onClick}>
+            <MobileNavButton
+              key={item.key}
+              label={item.label}
+              active={item.active}
+              badgeCount={item.badgeCount}
+              onClick={item.onClick}
+            >
               {item.icon}
             </MobileNavButton>
           ),

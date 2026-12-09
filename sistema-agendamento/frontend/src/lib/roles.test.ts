@@ -7,6 +7,7 @@ function user(partial: Partial<User> & Pick<User, 'id' | 'role'>): User {
     full_name: 'Test',
     email: 't@test.com',
     calendar_color: '#000000',
+    whatsapp_phone: null,
     ...partial,
   }
 }

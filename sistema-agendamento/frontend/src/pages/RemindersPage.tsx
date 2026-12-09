@@ -5,9 +5,10 @@ import { WhatsAppConfirmButton } from '../components/WhatsAppConfirmButton'
 import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
-import { addDays, formatDayLabel, formatTime, parseApiDateTime, toApiRangeBoundary } from '../lib/datetime'
+import { addDays, formatDayLabel, formatTime, parseApiDateTime } from '../lib/datetime'
 import { canSendAppointmentWhatsApp } from '../lib/whatsapp'
 import { canAccessAllAppointments } from '../lib/roles'
+import { filterAndSortReminders, remindersListParams } from '../lib/reminders'
 import type { Appointment, WhatsAppTemplates } from '../types'
 
 function startOfDay(date: Date): Date {
@@ -16,17 +17,9 @@ function startOfDay(date: Date): Date {
   return copy
 }
 
-function endOfDay(date: Date): Date {
-  const copy = new Date(date)
-  copy.setHours(23, 59, 59, 999)
-  return copy
-}
-
 function isSameCalendarDay(a: Date, b: Date): boolean {
   return a.toDateString() === b.toDateString()
 }
-
-const REMINDER_STATUSES = new Set<Appointment['status']>(['scheduled', 'confirmed'])
 
 function ReminderRow({
   appointment,
@@ -145,30 +138,18 @@ export function RemindersPage() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
 
-  const range = useMemo(() => {
-    const from = startOfDay(new Date())
-    const to = endOfDay(addDays(from, 1))
-    return { from: toApiRangeBoundary(from), to: toApiRangeBoundary(to) }
-  }, [])
-
   const reload = useCallback(() => {
     if (!token || !user) return
     setLoading(true)
     setError('')
-    const params = canAccessAllAppointments(user)
-      ? range
-      : { ...range, therapist_id: user.id }
     api
-      .appointments(token, params)
+      .appointments(token, remindersListParams(user))
       .then((rows) => {
-        const filtered = rows
-          .filter((a) => REMINDER_STATUSES.has(a.status))
-          .sort((a, b) => parseApiDateTime(a.starts_at).getTime() - parseApiDateTime(b.starts_at).getTime())
-        setAppointments(filtered)
+        setAppointments(filterAndSortReminders(rows))
       })
       .catch(() => setError('Não foi possível carregar os agendamentos'))
       .finally(() => setLoading(false))
-  }, [token, user, range])
+  }, [token, user])
 
   useEffect(() => {
     reload()
