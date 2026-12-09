@@ -28,7 +28,7 @@ function isCurrentWeekStart(weekStart: Date): boolean {
 }
 
 const agendaNavBtnClass = (active: boolean) =>
-  `rounded-xl border px-3 py-2.5 text-center text-sm font-medium shadow-sm ${
+  `whitespace-nowrap rounded-xl border px-3 py-2.5 text-center text-sm font-medium shadow-sm ${
     active ? 'border-violet-300 bg-violet-100 text-violet-900' : 'border-zinc-200 bg-white text-zinc-800'
   }`
 
@@ -161,8 +161,9 @@ export function AgendaPage() {
           onDeleted={handleDeleted}
         />
       ) : null}
+      <div className="flex flex-col gap-3">
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-        <div>
+        <div className="min-w-0 lg:flex-1">
           <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">Agenda compartilhada</h2>
           <p className="mt-1 text-sm text-zinc-600 lg:text-base">
             {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horários de toda a equipe'}
@@ -184,7 +185,27 @@ export function AgendaPage() {
               Lembretes (hoje e amanhã)
             </Link>
           </div>
-          <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-500">
+        </div>
+        <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:shrink-0 lg:flex-nowrap lg:justify-end lg:gap-2">
+          <button type="button" className={agendaNavBtnClass(showingToday)} onClick={goToday}>
+            Hoje
+          </button>
+          <button type="button" className={agendaNavBtnClass(showingCurrentWeek)} onClick={goCurrentWeek}>
+            <span className="lg:hidden">Semana</span>
+            <span className="hidden lg:inline">Semana atual</span>
+          </button>
+          <button type="button" className={agendaNavBtnClass(false)} onClick={goPreviousWeek}>
+            <span className="lg:hidden">← Anterior</span>
+            <span className="hidden lg:inline">← Semana anterior</span>
+          </button>
+          <button type="button" className={agendaNavBtnClass(false)} onClick={goNextWeek}>
+            <span className="lg:hidden">Próxima →</span>
+            <span className="hidden lg:inline">Próxima semana →</span>
+          </button>
+        </div>
+      </div>
+        <div className="flex flex-col gap-y-1.5 text-xs text-zinc-500">
+          <div className="flex flex-wrap items-center gap-x-3">
             <span className="inline-flex items-center gap-1.5">
               <AppointmentAnamnesisBadges
                 appointment={{ client_has_anamnesis: true, client_has_contraindications: false }}
@@ -201,6 +222,8 @@ export function AgendaPage() {
               <CourtesyBadge />
               Cortesia, sem cobrança
             </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3">
             <span className="inline-flex items-center gap-1.5">
               <PaymentBadge paid={false} />
               Ainda não pago
@@ -209,24 +232,7 @@ export function AgendaPage() {
               <PaymentBadge paid />
               Pago
             </span>
-          </p>
-        </div>
-        <div className="grid w-full grid-cols-2 gap-2 lg:flex lg:w-auto lg:flex-wrap lg:justify-end lg:gap-2">
-          <button type="button" className={agendaNavBtnClass(showingToday)} onClick={goToday}>
-            Hoje
-          </button>
-          <button type="button" className={agendaNavBtnClass(showingCurrentWeek)} onClick={goCurrentWeek}>
-            <span className="lg:hidden">Semana</span>
-            <span className="hidden lg:inline">Semana atual</span>
-          </button>
-          <button type="button" className={agendaNavBtnClass(false)} onClick={goPreviousWeek}>
-            <span className="lg:hidden">← Anterior</span>
-            <span className="hidden lg:inline">← Semana anterior</span>
-          </button>
-          <button type="button" className={agendaNavBtnClass(false)} onClick={goNextWeek}>
-            <span className="lg:hidden">Próxima →</span>
-            <span className="hidden lg:inline">Próxima semana →</span>
-          </button>
+          </div>
         </div>
       </div>
 
