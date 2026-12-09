@@ -11,7 +11,7 @@ from app.db.session import get_db
 from app.client_import import IMPORT_TEMPLATE_CSV, clients_export_csv, import_clients_from_file
 from app.deps import get_current_user, require_staff_admin
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
-from app.roles import get_clinical_professional
+from app.roles import get_clinical_professional, require_appointment_delete_access
 from app.schemas import (
     AnamnesisCreate,
     AnamnesisRead,
@@ -840,3 +840,42 @@ def update_appointment(
     db.commit()
     db.refresh(appointment)
     return serialize_appointment_from_db(db, appointment)
+
+
+@router.delete("/appointments/{appointment_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_appointment(
+    appointment_id: int,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> None:
+    appointment = db.scalar(
+        select(Appointment)
+        .where(Appointment.id == appointment_id)
+        .options(joinedload(Appointment.client), joinedload(Appointment.therapist))
+    )
+    if appointment is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Agendamento não encontrado")
+
+    require_appointment_delete_access(current_user, appointment.therapist_id)
+
+    client_name = appointment.client.full_name if appointment.client else "Cliente"
+    starts_label = appointment.starts_at.strftime("%d/%m/%Y %H:%M")
+    audit_details = {
+        "appointment_id": appointment.id,
+        "client_id": appointment.client_id,
+        "client_name": client_name,
+        "therapist_id": appointment.therapist_id,
+        "therapist_name": appointment.therapist.full_name if appointment.therapist else None,
+        "starts_at": appointment.starts_at.isoformat(),
+        "service_name": appointment.service_name,
+        "status": appointment.status.value,
+    }
+    record_audit(
+        db,
+        user=current_user,
+        action="appointments.delete",
+        summary=f"Excluiu agendamento de {client_name} em {starts_label}",
+        details=audit_details,
+    )
+    db.delete(appointment)
+    db.commit()

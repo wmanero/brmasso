@@ -10,16 +10,17 @@ import { AppointmentWhatsAppActions } from './AppointmentWhatsAppActions'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
 import { normalizeServiceName, ServiceSelect } from './ServiceSelect'
 import { datetimeLocalFieldToApi, formatDateTime, toDatetimeLocalField } from '../lib/datetime'
-import { canAccessAllAppointments } from '../lib/roles'
+import { canAccessAllAppointments, canDeleteAppointment } from '../lib/roles'
 import type { Anamnesis, Appointment, AppointmentStatus, Client, Service, User } from '../types'
 
 type Props = {
   appointment: Appointment
   onClose: () => void
   onUpdated: (appt: Appointment) => void
+  onDeleted: (appointmentId: number) => void
 }
 
-export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Props) {
+export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDeleted }: Props) {
   const { token, user, loading: authLoading } = useAuth()
   const [editing, setEditing] = useState(false)
   const [clients, setClients] = useState<Client[]>([])
@@ -28,6 +29,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
   const [latestAnamnesis, setLatestAnamnesis] = useState<Anamnesis | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false)
   const [form, setForm] = useState({
     client_id: String(appointment.client_id),
     therapist_id: String(appointment.therapist_id),
@@ -51,6 +53,7 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
       calendar_color: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
     })
     setEditing(false)
+    setDeleteConfirmOpen(false)
   }, [appointment.id])
 
   useEffect(() => {
@@ -114,20 +117,87 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
   }
 
   const isFinal = appointment.status === 'cancelled' || appointment.status === 'completed'
+  const showDelete = canDeleteAppointment(user, appointment)
 
-  const footerActionBtn =
-    'min-w-0 flex-1 rounded-xl px-2 py-2.5 text-center text-xs font-medium leading-snug disabled:opacity-50 lg:flex-none lg:px-4 lg:text-sm lg:leading-normal'
+  async function confirmDelete() {
+    if (!token || !showDelete) return
+    setError('')
+    setBusy(true)
+    try {
+      await api.deleteAppointment(token, appointment.id)
+      setDeleteConfirmOpen(false)
+      onDeleted(appointment.id)
+      onClose()
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Erro ao excluir')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const footerBtn =
+    'w-full rounded-xl px-3 py-2.5 text-center text-sm font-medium leading-snug transition-colors disabled:opacity-50 lg:w-auto lg:shrink-0 lg:px-4'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] lg:items-center lg:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-2 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-3 lg:items-center lg:p-4">
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[min(90dvh,calc(100dvh-2.5rem))] w-full max-w-lg flex-col overflow-hidden rounded-2xl border-t-4 bg-white shadow-xl lg:max-h-[90dvh] lg:max-w-2xl"
+        className="relative flex max-h-[min(90dvh,calc(100dvh-2.5rem))] w-full max-w-xl flex-col overflow-hidden rounded-2xl border-t-4 bg-white shadow-xl sm:max-w-2xl lg:max-h-[90dvh] lg:max-w-3xl"
         style={{
           borderTopColor: appointment.calendar_color ?? appointment.therapist_color ?? '#6366f1',
         }}
       >
+        {deleteConfirmOpen ? (
+          <div
+            className="absolute inset-0 z-20 flex items-center justify-center bg-zinc-900/40 p-4"
+            role="presentation"
+            onClick={() => {
+              if (!busy) setDeleteConfirmOpen(false)
+            }}
+          >
+            <div
+              role="alertdialog"
+              aria-modal="true"
+              aria-labelledby="delete-appointment-title"
+              aria-describedby="delete-appointment-desc"
+              className="w-full max-w-sm rounded-2xl border border-zinc-200 border-t-4 border-t-red-500 bg-white p-5 shadow-xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <p className="text-xs font-semibold uppercase tracking-wide text-red-700">Exclusão permanente</p>
+              <h3 id="delete-appointment-title" className="mt-1 text-lg font-semibold text-zinc-900">
+                Remover este agendamento?
+              </h3>
+              <p id="delete-appointment-desc" className="mt-2 rounded-xl bg-zinc-50 px-3 py-2 text-sm text-zinc-700">
+                {appointment.client_name ?? 'Cliente'}
+                <span className="text-zinc-400"> · </span>
+                {formatDateTime(appointment.starts_at)}
+              </p>
+              <p className="mt-3 text-xs leading-relaxed text-zinc-500">
+                Diferente de <strong className="font-medium text-zinc-600">cancelar o atendimento</strong>: o registro
+                some da agenda e dos relatórios. A ação fica na auditoria e não pode ser desfeita.
+              </p>
+              <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => setDeleteConfirmOpen(false)}
+                  className={`${footerBtn} w-full border border-zinc-200 bg-white px-5 text-zinc-800 sm:w-auto`}
+                >
+                  Voltar
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void confirmDelete()}
+                  className={`${footerBtn} w-full bg-red-600 px-5 text-white hover:bg-red-700 sm:w-auto`}
+                >
+                  {busy ? 'Excluindo…' : 'Sim, excluir'}
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
         <div className="flex items-start justify-between border-b border-zinc-200 px-4 py-4 lg:px-6">
           <div>
             <span className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${statusBadgeClass(appointment.status)}`}>
@@ -312,89 +382,78 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated }: Prop
           {error ? <p className="mt-3 text-sm text-red-600">{error}</p> : null}
         </div>
 
-        <div className="flex flex-col gap-3 border-t border-zinc-200 px-4 py-4 lg:px-6">
-          <button
-            type="button"
-            onClick={onClose}
-            className="w-full rounded-xl border border-zinc-300 bg-white py-3 text-base font-semibold text-zinc-800 shadow-sm active:bg-zinc-50 lg:hidden"
-          >
-            Fechar detalhe
-          </button>
-          <div className="flex flex-nowrap gap-2 lg:flex-wrap">
-            {!editing ? (
-              <>
-                {!isFinal ? (
-                  <>
+        <div className="border-t border-zinc-200 px-4 py-4 lg:px-6">
+          {!editing ? (
+            <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:justify-center lg:gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setEditing(true)}
+                className={`${footerBtn} border border-zinc-200 bg-white text-zinc-800`}
+              >
+                {isFinal ? 'Reabrir / editar' : 'Editar'}
+              </button>
+              {!isFinal ? (
+                <>
+                  {appointment.status === 'scheduled' ? (
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => setEditing(true)}
-                      className={`${footerActionBtn} border border-zinc-200`}
+                      onClick={() => patchStatus('confirmed')}
+                      className={`${footerBtn} border border-emerald-200 bg-emerald-50 text-emerald-900`}
                     >
-                      Editar
+                      Confirmar
                     </button>
-                    {appointment.status === 'scheduled' ? (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => patchStatus('confirmed')}
-                        className={`${footerActionBtn} border border-emerald-200 bg-emerald-50 text-emerald-800`}
-                      >
-                        Confirmar
-                      </button>
-                    ) : null}
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => patchStatus('completed')}
-                      className={`${footerActionBtn} bg-emerald-700 text-white`}
-                    >
-                      <span className="lg:hidden">Realizado</span>
-                      <span className="hidden lg:inline">Marcar realizado</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => patchStatus('cancelled')}
-                      className={`${footerActionBtn} bg-red-600 text-white`}
-                    >
-                      Cancelar
-                    </button>
-                  </>
-                ) : (
+                  ) : null}
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => setEditing(true)}
-                    className={`${footerActionBtn} border border-zinc-200 lg:flex-none`}
+                    onClick={() => patchStatus('completed')}
+                    className={`${footerBtn} bg-emerald-700 text-white shadow-sm shadow-emerald-900/15`}
                   >
-                    <span className="lg:hidden">Editar</span>
-                    <span className="hidden lg:inline">Reabrir / editar</span>
+                    Marcar realizado
                   </button>
-                )}
-              </>
-            ) : (
-              <>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => patchStatus('cancelled')}
+                    className={`${footerBtn} border border-amber-200 bg-amber-50 text-amber-950`}
+                  >
+                    Cancelar atendimento
+                  </button>
+                </>
+              ) : null}
+              {showDelete ? (
                 <button
                   type="button"
                   disabled={busy}
-                  onClick={() => setEditing(false)}
-                  className={`${footerActionBtn} border border-zinc-200`}
+                  onClick={() => setDeleteConfirmOpen(true)}
+                  className={`${footerBtn} border border-red-300 bg-red-50 text-red-800 hover:bg-red-100`}
                 >
-                  Voltar
+                  Excluir da agenda
                 </button>
-                <button
-                  type="submit"
-                  form="edit-appointment-form"
-                  disabled={busy}
-                  className={`${footerActionBtn} bg-violet-700 font-semibold text-white`}
-                >
-                  <span className="lg:hidden">Salvar</span>
-                  <span className="hidden lg:inline">Salvar alterações</span>
-                </button>
-              </>
-            )}
-          </div>
+              ) : null}
+            </div>
+          ) : (
+            <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:justify-center lg:gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setEditing(false)}
+                className={`${footerBtn} border border-zinc-200 bg-white text-zinc-800`}
+              >
+                Voltar
+              </button>
+              <button
+                type="submit"
+                form="edit-appointment-form"
+                disabled={busy}
+                className={`${footerBtn} bg-violet-700 font-semibold text-white shadow-sm shadow-violet-900/20`}
+              >
+                Salvar alterações
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </div>

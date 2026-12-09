@@ -235,6 +235,9 @@ export const api = {
   updateAppointment(token: string, id: number, payload: Partial<Appointment>) {
     return request<Appointment>(`/appointments/${id}`, { method: 'PATCH', body: JSON.stringify(payload) }, token)
   },
+  deleteAppointment(token: string, id: number) {
+    return request<void>(`/appointments/${id}`, { method: 'DELETE' }, token)
+  },
   changePassword(token: string, current_password: string, new_password: string) {
     return request<void>(
       '/auth/change-password',

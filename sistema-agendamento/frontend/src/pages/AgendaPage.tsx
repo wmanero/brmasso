@@ -144,10 +144,20 @@ export function AgendaPage() {
     setSelected((current) => (current?.id === appt.id ? appt : current))
   }
 
+  function handleDeleted(appointmentId: number) {
+    setAppointments((list) => list.filter((item) => item.id !== appointmentId))
+    setSelected(null)
+  }
+
   return (
     <div className="space-y-5 lg:space-y-6">
       {selected ? (
-        <AppointmentDetailSheet appointment={selected} onClose={() => setSelected(null)} onUpdated={handleUpdated} />
+        <AppointmentDetailSheet
+          appointment={selected}
+          onClose={() => setSelected(null)}
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
+        />
       ) : null}
       <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>

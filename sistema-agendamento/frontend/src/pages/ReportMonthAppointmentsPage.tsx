@@ -100,6 +100,11 @@ export function ReportMonthAppointmentsPage() {
     setSelected(appt)
   }
 
+  function handleDeleted(appointmentId: number) {
+    setAppointments((list) => list.filter((item) => item.id !== appointmentId))
+    setSelected(null)
+  }
+
   if (!queryValid) {
     return (
       <div className="space-y-4">
@@ -136,7 +141,12 @@ export function ReportMonthAppointmentsPage() {
   return (
     <div className="space-y-5 lg:max-w-3xl">
       {selected ? (
-        <AppointmentDetailSheet appointment={selected} onClose={() => setSelected(null)} onUpdated={handleUpdated} />
+        <AppointmentDetailSheet
+          appointment={selected}
+          onClose={() => setSelected(null)}
+          onUpdated={handleUpdated}
+          onDeleted={handleDeleted}
+        />
       ) : null}
 
       <div className="hidden lg:block">
