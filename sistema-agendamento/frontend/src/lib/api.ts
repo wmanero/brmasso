@@ -203,11 +203,15 @@ export const api = {
       token,
     )
   },
-  appointments(token: string, params?: { from?: string; to?: string; therapist_id?: number }) {
+  appointments(
+    token: string,
+    params?: { from?: string; to?: string; therapist_id?: number; client_id?: number },
+  ) {
     const search = new URLSearchParams()
     if (params?.from) search.set('from', params.from)
     if (params?.to) search.set('to', params.to)
     if (params?.therapist_id) search.set('therapist_id', String(params.therapist_id))
+    if (params?.client_id) search.set('client_id', String(params.client_id))
     const qs = search.toString()
     return request<Appointment[]>(`/appointments${qs ? `?${qs}` : ''}`, {}, token)
   },

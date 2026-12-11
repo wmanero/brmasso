@@ -260,3 +260,24 @@ def test_paid_flag_is_cleared_when_courtesy(client):
     assert courtesy.status_code == 200, courtesy.text
     assert courtesy.json()["is_courtesy"] is True
     assert courtesy.json()["is_paid"] is False
+
+
+def test_appointments_can_be_filtered_by_client(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    ana = _create_client(client, token, name="Ana Filtro")
+    bia = _create_client(client, token, name="Bia Filtro")
+    therapist_id, _ = _therapist_ids(client, token)
+    _create_appointment(
+        client, token, client_id=ana, therapist_id=therapist_id, starts_at="2030-07-01T10:00:00"
+    )
+    _create_appointment(
+        client, token, client_id=bia, therapist_id=therapist_id, starts_at="2030-07-02T11:00:00"
+    )
+
+    listed = client.get(f"/api/v1/appointments?client_id={ana}", headers=_auth(token))
+    assert listed.status_code == 200, listed.text
+    body = listed.json()
+    assert len(body) == 1
+    assert body[0]["client_id"] == ana
+    assert body[0]["client_name"] == "Ana Filtro"

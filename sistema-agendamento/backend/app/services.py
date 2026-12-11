@@ -335,6 +335,7 @@ def list_appointments_in_range(
     range_start: datetime | None,
     range_end: datetime | None,
     therapist_id: int | None = None,
+    client_id: int | None = None,
 ) -> list[AppointmentRead]:
     auto_complete_past_appointments(db)
     stmt = select(Appointment).options(
@@ -343,6 +344,8 @@ def list_appointments_in_range(
     )
     if therapist_id is not None:
         stmt = stmt.where(Appointment.therapist_id == therapist_id)
+    if client_id is not None:
+        stmt = stmt.where(Appointment.client_id == client_id)
     if range_start is not None:
         stmt = stmt.where(Appointment.starts_at >= to_clinic_naive(range_start))
     if range_end is not None:

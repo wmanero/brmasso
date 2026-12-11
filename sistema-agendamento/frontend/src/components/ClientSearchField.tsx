@@ -8,6 +8,7 @@ type Props = {
   value: string
   onChange: (clientId: string) => void
   required?: boolean
+  label?: 'form' | 'filter'
 }
 
 function matchesQuery(client: Client, q: string, phoneQ: string): boolean {
@@ -17,7 +18,14 @@ function matchesQuery(client: Client, q: string, phoneQ: string): boolean {
   return false
 }
 
-export function ClientSearchField({ clients, recentClients, value, onChange, required }: Props) {
+export function ClientSearchField({
+  clients,
+  recentClients,
+  value,
+  onChange,
+  required,
+  label = 'form',
+}: Props) {
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -86,8 +94,16 @@ export function ClientSearchField({ clients, recentClients, value, onChange, req
 
   return (
     <div className="relative">
-      <label className="block text-sm">
-        Cliente
+      <label className="block">
+        <span
+          className={
+            label === 'filter'
+              ? 'mb-1.5 block text-xs font-medium uppercase tracking-wide text-zinc-500'
+              : 'text-sm'
+          }
+        >
+          Cliente
+        </span>
         <input
           type="text"
           role="combobox"
@@ -105,7 +121,7 @@ export function ClientSearchField({ clients, recentClients, value, onChange, req
             setOpen(true)
           }}
           onBlur={() => window.setTimeout(() => setOpen(false), 120)}
-          className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
+          className="mt-1 w-full rounded-xl border border-zinc-300 bg-white px-3 py-3 text-base text-zinc-900 shadow-sm outline-none focus:border-violet-500"
         />
       </label>
       {showList ? (

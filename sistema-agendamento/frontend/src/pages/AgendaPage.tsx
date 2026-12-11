@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AppointmentAnamnesisBadges } from '../components/AppointmentAnamnesisBadges'
+import { ClientSearchField } from '../components/ClientSearchField'
 import { CourtesyBadge } from '../components/CourtesyField'
 import { AppointmentBillingBadge, PaymentBadge } from '../components/PaymentField'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
@@ -9,7 +10,7 @@ import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { addDays, formatDayLabel, formatTime, parseApiDateTime, startOfWeek, toApiRangeBoundary } from '../lib/datetime'
 import { isClinicalProfessional } from '../lib/roles'
-import type { Appointment, User } from '../types'
+import type { Appointment, Client, User } from '../types'
 
 type AgendaViewMode = 'week' | 'day'
 
@@ -39,7 +40,10 @@ export function AgendaPage() {
   const [focusDate, setFocusDate] = useState(() => startOfDay(new Date()))
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
+  const [clients, setClients] = useState<Client[]>([])
+  const [recentClients, setRecentClients] = useState<Client[]>([])
   const [filterTherapistId, setFilterTherapistId] = useState<number | 'all'>('all')
+  const [filterClientId, setFilterClientId] = useState('')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Appointment | null>(null)
@@ -57,19 +61,40 @@ export function AgendaPage() {
     return { from: toApiRangeBoundary(from), to: toApiRangeBoundary(to) }
   }, [viewMode, weekStart, focusDate])
 
-  const reload = useCallback(() => {
+  const filteringByClient = filterClientId !== ''
+
+  useEffect(() => {
     if (!token) return
+    let cancelled = false
     setLoading(true)
     setError('')
+    if (filteringByClient) setAppointments([])
+    const therapistId = filterTherapistId === 'all' ? undefined : filterTherapistId
+    const params = filteringByClient
+      ? { client_id: Number(filterClientId), therapist_id: therapistId }
+      : { from: range.from, to: range.to, therapist_id: therapistId }
     api
-      .appointments(token, {
-        ...range,
-        therapist_id: filterTherapistId === 'all' ? undefined : filterTherapistId,
+      .appointments(token, params)
+      .then((list) => {
+        if (!cancelled) setAppointments(list)
       })
-      .then(setAppointments)
-      .catch(() => setError('Não foi possível carregar a agenda'))
-      .finally(() => setLoading(false))
-  }, [token, range, filterTherapistId])
+      .catch(() => {
+        if (!cancelled) setError('Não foi possível carregar a agenda')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [
+    token,
+    filterClientId,
+    filteringByClient,
+    filterTherapistId,
+    filteringByClient ? '' : range.from,
+    filteringByClient ? '' : range.to,
+  ])
 
   useEffect(() => {
     if (!token) return
@@ -77,19 +102,29 @@ export function AgendaPage() {
     api.therapists(token).then((th) => {
       if (!cancelled) setTherapists(th)
     })
+    api.clients(token).then((list) => {
+      if (!cancelled) setClients(list)
+    })
+    api.recentClients(token).then((list) => {
+      if (!cancelled) setRecentClients(list)
+    })
     return () => {
       cancelled = true
     }
   }, [token])
 
-  useEffect(() => {
-    reload()
-  }, [reload])
-
   const days = useMemo(() => {
+    if (filteringByClient) {
+      const unique = new Map<string, Date>()
+      for (const appt of appointments) {
+        const day = startOfDay(parseApiDateTime(appt.starts_at))
+        unique.set(day.toDateString(), day)
+      }
+      return [...unique.values()].sort((a, b) => b.getTime() - a.getTime())
+    }
     if (viewMode === 'day') return [startOfDay(focusDate)]
     return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  }, [viewMode, weekStart, focusDate])
+  }, [filteringByClient, appointments, viewMode, weekStart, focusDate])
 
   const showingToday = viewMode === 'day' && isSameCalendarDay(focusDate, new Date())
   const showingCurrentWeek = viewMode === 'week' && isCurrentWeekStart(weekStart)
@@ -166,7 +201,11 @@ export function AgendaPage() {
         <div className="min-w-0 lg:flex-1">
           <h2 className="text-xl font-semibold text-zinc-900 lg:text-2xl">Agenda compartilhada</h2>
           <p className="mt-1 text-sm text-zinc-600 lg:text-base">
-            {viewMode === 'day' ? 'Agendamentos do dia selecionado' : 'Horários de toda a equipe'}
+            {filteringByClient
+              ? 'Todos os agendamentos do cliente'
+              : viewMode === 'day'
+                ? 'Agendamentos do dia selecionado'
+                : 'Horários de toda a equipe'}
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <Link
@@ -236,58 +275,101 @@ export function AgendaPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap gap-2 lg:gap-3">
-        <button
-          type="button"
-          onClick={() => setFilterTherapistId('all')}
-          className={`rounded-full px-3 py-1.5 text-sm ${
-            filterTherapistId === 'all' ? 'bg-zinc-900 text-white' : 'bg-white border border-zinc-200'
-          }`}
-        >
-          Todas
-        </button>
-        {therapists.map((t) => (
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-3">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 lg:gap-3">
           <button
-            key={t.id}
             type="button"
-            onClick={() => setFilterTherapistId(t.id)}
-            className={`rounded-full px-3 py-1.5 text-sm border ${
-              filterTherapistId === t.id ? 'text-white border-transparent' : 'bg-white border-zinc-200'
+            onClick={() => setFilterTherapistId('all')}
+            className={`rounded-full px-3 py-1.5 text-sm ${
+              filterTherapistId === 'all' ? 'bg-zinc-900 text-white' : 'bg-white border border-zinc-200'
             }`}
-            style={filterTherapistId === t.id ? { backgroundColor: t.calendar_color } : undefined}
           >
-            {t.full_name.split(' ')[0]}
+            Todas
           </button>
-        ))}
-        {user && isClinicalProfessional(user) ? (
-          <button
-            type="button"
-            onClick={() => setFilterTherapistId(user.id)}
-            className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm text-violet-800"
-          >
-            Só minha
-          </button>
-        ) : null}
+          {therapists.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setFilterTherapistId(t.id)}
+              className={`rounded-full px-3 py-1.5 text-sm border ${
+                filterTherapistId === t.id ? 'text-white border-transparent' : 'bg-white border-zinc-200'
+              }`}
+              style={filterTherapistId === t.id ? { backgroundColor: t.calendar_color } : undefined}
+            >
+              {t.full_name.split(' ')[0]}
+            </button>
+          ))}
+          {user && isClinicalProfessional(user) ? (
+            <button
+              type="button"
+              onClick={() => setFilterTherapistId(user.id)}
+              className="rounded-full border border-violet-200 bg-violet-50 px-3 py-1.5 text-sm text-violet-800"
+            >
+              Só minha
+            </button>
+          ) : null}
+        </div>
+        <div className="flex w-full items-end gap-2 sm:ml-auto sm:w-auto">
+          <div className="min-w-0 flex-1 sm:w-72">
+            <ClientSearchField
+              key={filterClientId || 'none'}
+              label="filter"
+              clients={clients}
+              recentClients={recentClients}
+              value={filterClientId}
+              onChange={(clientId) => {
+                if (clientId) setFilterClientId(clientId)
+              }}
+            />
+          </div>
+          {filteringByClient ? (
+            <button
+              type="button"
+              onClick={() => setFilterClientId('')}
+              className="shrink-0 rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-700 shadow-sm hover:bg-zinc-50"
+            >
+              Limpar cliente
+            </button>
+          ) : null}
+        </div>
       </div>
+      {filteringByClient ? (
+        <p className="text-sm text-zinc-600">
+          Lista completa deste cliente, em qualquer data. A semana selecionada não limita esta busca.
+        </p>
+      ) : null}
 
       {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
+      {filteringByClient && !loading && appointments.length === 0 ? (
+        <p className="text-sm text-zinc-500">
+          {filterTherapistId === 'all'
+            ? 'Nenhum agendamento para este cliente.'
+            : 'Nenhum agendamento deste cliente com o profissional selecionado.'}
+        </p>
+      ) : null}
+
       <div
         className={`grid gap-3 lg:gap-4 ${
-          viewMode === 'day' ? 'grid-cols-1 lg:max-w-xl' : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 lg:items-start'
+          filteringByClient
+            ? 'grid-cols-1 lg:max-w-3xl'
+            : viewMode === 'day'
+              ? 'grid-cols-1 lg:max-w-xl'
+              : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 lg:items-start'
         }`}
       >
         {days.map((day) => {
           const items = byDay.get(day.toDateString()) ?? []
+          const compactCards = viewMode === 'week' && !filteringByClient
           return (
             <section
               key={day.toISOString()}
               className={`flex min-w-0 flex-col rounded-2xl border border-zinc-200 bg-white shadow-sm ${
-                viewMode === 'week' ? 'px-1.5 py-2' : 'p-3 lg:p-3.5'
+                compactCards ? 'px-1.5 py-2' : 'p-3 lg:p-3.5'
               }`}
             >
-              {viewMode === 'week' ? (
+              {viewMode === 'week' && !filteringByClient ? (
                 <button
                   type="button"
                   onClick={() => openDayView(day)}
@@ -321,7 +403,7 @@ export function AgendaPage() {
                         onClick={() => setSelected(appt)}
                         aria-label={`Abrir detalhes: ${appt.client_name}, ${formatTime(appt.starts_at)}`}
                         className={`group w-full min-w-0 text-left transition hover:bg-white active:bg-white ${
-                          viewMode === 'week' ? 'px-1.5 py-2' : 'p-3 lg:p-3.5'
+                          compactCards ? 'px-1.5 py-2' : 'p-3 lg:p-3.5'
                         }`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -341,8 +423,8 @@ export function AgendaPage() {
                           </span>
                         </div>
                         <div className="mt-1.5 flex flex-nowrap items-center gap-0.5">
-                          <AppointmentBillingBadge appointment={appt} compact={viewMode === 'week'} />
-                          <AppointmentAnamnesisBadges appointment={appt} compact={viewMode === 'week'} />
+                          <AppointmentBillingBadge appointment={appt} compact={compactCards} />
+                          <AppointmentAnamnesisBadges appointment={appt} compact={compactCards} />
                         </div>
                         <p className="mt-1.5 text-sm font-medium leading-snug text-zinc-800">{appt.client_name}</p>
                         <p className="mt-0.5 break-words text-sm leading-snug text-zinc-600">{appt.service_name}</p>

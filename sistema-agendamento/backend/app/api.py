@@ -651,8 +651,9 @@ def get_appointments(
     from_: datetime | None = Query(default=None, alias="from"),
     to: datetime | None = Query(default=None),
     therapist_id: int | None = Query(default=None),
+    client_id: int | None = Query(default=None),
 ) -> list[AppointmentRead]:
-    return list_appointments_in_range(db, from_, to, therapist_id)
+    return list_appointments_in_range(db, from_, to, therapist_id, client_id)
 
 
 @router.get("/appointments/{appointment_id}", response_model=AppointmentRead)
