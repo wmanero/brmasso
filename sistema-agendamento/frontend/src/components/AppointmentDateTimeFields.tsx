@@ -1,4 +1,4 @@
-import { joinDatetimeLocal, splitDatetimeLocal, todayDateInputValue } from '../lib/datetime'
+import { joinDatetimeLocal, splitDatetimeLocal } from '../lib/datetime'
 
 type Props = {
   value: string
@@ -6,7 +6,7 @@ type Props = {
   minDate?: string
 }
 
-export function AppointmentDateTimeFields({ value, onChange, minDate = todayDateInputValue() }: Props) {
+export function AppointmentDateTimeFields({ value, onChange, minDate }: Props) {
   const { date, time } = splitDatetimeLocal(value)
 
   return (

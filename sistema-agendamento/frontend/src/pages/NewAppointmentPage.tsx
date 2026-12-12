@@ -10,7 +10,7 @@ import { ClientAnamnesisBookingAlerts } from '../components/ClientAnamnesisBooki
 import { ClientSearchField } from '../components/ClientSearchField'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
 import { ServiceSelect } from '../components/ServiceSelect'
-import { datetimeLocalFieldToApi } from '../lib/datetime'
+import { datetimeLocalFieldToApi, todayDateInputValue } from '../lib/datetime'
 import type { AppointmentStatus, Client, ClientAnamnesisHints, Service, User } from '../types'
 
 export function NewAppointmentPage() {
@@ -196,6 +196,7 @@ export function NewAppointmentPage() {
 
         <AppointmentDateTimeFields
           value={form.starts_at}
+          minDate={todayDateInputValue()}
           onChange={(starts_at) => setForm((f) => ({ ...f, starts_at }))}
         />
 
