@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import and_, func, or_, select
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import get_settings
@@ -255,6 +256,49 @@ def serialize_appointment(
     )
 
 
+_NAME_FOLD_FROM = "ÁÀÂÃÄÅÉÈÊËÍÌÎÏÓÒÔÕÖÚÙÛÜÇÑáàâãäåéèêëíìîïóòôõöúùûüçñ"
+_NAME_FOLD_TO = "AAAAAAEEEEIIIIOOOOOUUUUCnaaaaaaeeeeiiiiooooouuuucn"
+
+
+def fold_search_text(value: str) -> str:
+    folded = unicodedata.normalize("NFD", value)
+    stripped = "".join(ch for ch in folded if unicodedata.category(ch) != "Mn")
+    return stripped.casefold()
+
+
+def _folded_name(column):
+    expr = column
+    for src, dst in zip(_NAME_FOLD_FROM, _NAME_FOLD_TO, strict=True):
+        expr = func.replace(expr, src, dst)
+    return func.lower(expr)
+
+
+def _phone_digits(column):
+    expr = column
+    for ch in ("(", ")", "-", " ", "+"):
+        expr = func.replace(expr, ch, "")
+    return expr
+
+
+def search_clients(db: Session, query: str, *, limit: int, offset: int) -> tuple[list[Client], bool]:
+    stmt = select(Client)
+    text_q = query.strip()
+    if text_q:
+        folded = fold_search_text(text_q)
+        digits = "".join(ch for ch in text_q if ch.isdigit())
+        filters = []
+        if folded:
+            filters.append(_folded_name(Client.full_name).contains(folded, autoescape=True))
+        if digits:
+            filters.append(_phone_digits(Client.phone).contains(digits, autoescape=True))
+        if filters:
+            stmt = stmt.where(or_(*filters))
+    stmt = stmt.order_by(_folded_name(Client.full_name).asc(), Client.id.asc()).offset(offset).limit(limit + 1)
+    rows = list(db.scalars(stmt).all())
+    has_more = len(rows) > limit
+    return rows[:limit], has_more
+
+
 def list_recent_clients(db: Session, limit: int = 8) -> list[Client]:
     last_by_client = (
         select(
@@ -330,6 +374,15 @@ def create_weekly_appointment_series(
     return [], skipped
 
 
+def _serialize_appointment_rows(db: Session, rows: list[Appointment]) -> list[AppointmentRead]:
+    client_ids = {row.client_id for row in rows}
+    hints_map = latest_anamnesis_hints_for_clients(db, client_ids)
+    empty = ClientAnamnesisHints(False, False)
+    return [
+        serialize_appointment(row, anamnesis_hints=hints_map.get(row.client_id, empty)) for row in rows
+    ]
+
+
 def list_appointments_in_range(
     db: Session,
     range_start: datetime | None,
@@ -351,10 +404,40 @@ def list_appointments_in_range(
     if range_end is not None:
         stmt = stmt.where(Appointment.starts_at <= to_clinic_naive(range_end))
     stmt = stmt.order_by(Appointment.starts_at.asc())
-    rows = db.scalars(stmt).unique().all()
-    client_ids = {row.client_id for row in rows}
-    hints_map = latest_anamnesis_hints_for_clients(db, client_ids)
-    empty = ClientAnamnesisHints(False, False)
-    return [
-        serialize_appointment(row, anamnesis_hints=hints_map.get(row.client_id, empty)) for row in rows
-    ]
+    rows = list(db.scalars(stmt).unique().all())
+    return _serialize_appointment_rows(db, rows)
+
+
+def list_client_appointment_history(
+    db: Session,
+    client_id: int,
+    *,
+    therapist_id: int | None = None,
+    before: datetime | None = None,
+    before_id: int | None = None,
+    limit: int = 40,
+) -> tuple[list[AppointmentRead], bool]:
+    """Sessoes de um cliente, da mais nova para a mais antiga."""
+    auto_complete_past_appointments(db)
+    stmt = (
+        select(Appointment)
+        .options(joinedload(Appointment.client), joinedload(Appointment.therapist))
+        .where(Appointment.client_id == client_id)
+    )
+    if therapist_id is not None:
+        stmt = stmt.where(Appointment.therapist_id == therapist_id)
+    if before is not None:
+        cursor = to_clinic_naive(before)
+        if before_id is not None:
+            stmt = stmt.where(
+                or_(
+                    Appointment.starts_at < cursor,
+                    and_(Appointment.starts_at == cursor, Appointment.id < before_id),
+                )
+            )
+        else:
+            stmt = stmt.where(Appointment.starts_at < cursor)
+    stmt = stmt.order_by(Appointment.starts_at.desc(), Appointment.id.desc()).limit(limit + 1)
+    rows = list(db.scalars(stmt).unique().all())
+    has_more = len(rows) > limit
+    return _serialize_appointment_rows(db, rows[:limit]), has_more

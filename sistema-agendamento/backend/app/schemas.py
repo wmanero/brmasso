@@ -137,6 +137,11 @@ class ClientRead(BaseModel):
     created_at: datetime
 
 
+class ClientPage(BaseModel):
+    items: list[ClientRead]
+    has_more: bool
+
+
 class ClientImportRowPreview(BaseModel):
     row: int
     full_name: str
@@ -251,6 +256,11 @@ class AppointmentRead(BaseModel):
     calendar_color: str | None = None
     client_has_anamnesis: bool = False
     client_has_contraindications: bool = False
+
+
+class AppointmentPage(BaseModel):
+    items: list[AppointmentRead]
+    has_more: bool
 
 
 AppointmentSeriesResult.model_rebuild()

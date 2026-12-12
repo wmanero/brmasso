@@ -42,6 +42,20 @@ def _widen_appointment_service_name(engine: Engine) -> None:
         conn.execute(text("ALTER TABLE appointments ALTER COLUMN service_name TYPE VARCHAR(1000)"))
 
 
+def _ensure_appointment_client_history_index(engine: Engine) -> None:
+    """Acelera o historico de um cliente, do agendamento mais novo para o mais antigo."""
+    insp = inspect(engine)
+    if "appointments" not in set(insp.get_table_names()):
+        return
+    with engine.begin() as conn:
+        conn.execute(
+            text(
+                "CREATE INDEX IF NOT EXISTS ix_appointments_client_starts "
+                "ON appointments (client_id, starts_at, id)"
+            )
+        )
+
+
 def ensure_optional_columns(engine: Engine) -> None:
     """Adiciona colunas novas em bancos ja existentes (create_all nao altera tabelas)."""
     _ensure_postgres_user_role_ti(engine)
@@ -89,6 +103,7 @@ def ensure_optional_columns(engine: Engine) -> None:
             )
             with engine.begin() as conn:
                 conn.execute(text(ddl))
+        _ensure_appointment_client_history_index(engine)
         if "is_paid" not in appt_cols:
             ddl = (
                 "ALTER TABLE appointments ADD COLUMN is_paid BOOLEAN NOT NULL DEFAULT FALSE"

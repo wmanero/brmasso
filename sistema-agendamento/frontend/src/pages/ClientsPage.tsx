@@ -1,21 +1,23 @@
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ListLoadingSpinner, LoadMoreSentinel } from '../components/ListLoadingSpinner'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
-import {
-  emailFieldError,
-  formatBrazilPhone,
-  formatPersonName,
-  normalizeForSearch,
-  phoneDigits,
-} from '../lib/formatters'
+import { emailFieldError, formatBrazilPhone, formatPersonName } from '../lib/formatters'
+import { LIST_PAGE_SIZE } from '../lib/listPaging'
 import type { Client } from '../types'
 
 export function ClientsPage() {
   const { token } = useAuth()
   const [clients, setClients] = useState<Client[]>([])
   const [query, setQuery] = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  const [hasMore, setHasMore] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const loadingMoreRef = useRef(false)
   const [showForm, setShowForm] = useState(false)
   const [form, setForm] = useState({ full_name: '', phone: '', email: '', birth_date: '', notes: '' })
   const [message, setMessage] = useState('')
@@ -23,26 +25,55 @@ export function ClientsPage() {
   const [emailError, setEmailError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
 
-  async function load() {
-    if (!token) return
-    const data = await api.clients(token)
-    setClients(data)
-  }
+  useEffect(() => {
+    const handle = window.setTimeout(() => setDebouncedQuery(query.trim()), 250)
+    return () => window.clearTimeout(handle)
+  }, [query])
 
   useEffect(() => {
-    load().catch(() => setError('Não foi possível carregar clientes'))
-  }, [token])
+    if (!token) return
+    let cancelled = false
+    setLoading(true)
+    setError('')
+    setClients([])
+    setHasMore(false)
+    api
+      .clientPage(token, { q: debouncedQuery, limit: LIST_PAGE_SIZE, offset: 0 })
+      .then((page) => {
+        if (cancelled) return
+        setClients(page.items)
+        setHasMore(page.has_more)
+      })
+      .catch(() => {
+        if (!cancelled) setError('Não foi possível carregar clientes')
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [token, debouncedQuery, reloadKey])
 
-  const filtered = clients.filter((c) => {
-    const q = normalizeForSearch(query.trim())
-    if (!q) return true
-    const phoneQ = phoneDigits(q)
-    return (
-      normalizeForSearch(c.full_name).includes(q) ||
-      c.phone.includes(q) ||
-      (phoneQ.length > 0 && phoneDigits(c.phone).includes(phoneQ))
-    )
-  })
+  const loadMore = useCallback(() => {
+    if (!token || !hasMore || loading || loadingMoreRef.current) return
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    api
+      .clientPage(token, { q: debouncedQuery, limit: LIST_PAGE_SIZE, offset: clients.length })
+      .then((page) => {
+        setClients((prev) => {
+          const seen = new Set(prev.map((client) => client.id))
+          return [...prev, ...page.items.filter((client) => !seen.has(client.id))]
+        })
+        setHasMore(page.has_more)
+      })
+      .catch(() => setError('Não foi possível carregar mais clientes'))
+      .finally(() => {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      })
+  }, [token, hasMore, loading, debouncedQuery, clients.length])
 
   async function handleExport() {
     if (!token || exporting) return
@@ -76,7 +107,7 @@ export function ClientsPage() {
       setForm({ full_name: '', phone: '', email: '', birth_date: '', notes: '' })
       setShowForm(false)
       setMessage('Cliente cadastrado')
-      await load()
+      setReloadKey((key) => key + 1)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erro ao cadastrar')
     }
@@ -204,7 +235,7 @@ export function ClientsPage() {
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
 
       <ul className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 lg:gap-3">
-        {filtered.map((client) => (
+        {clients.map((client) => (
           <li key={client.id}>
             <Link
               to={`/clientes/${client.id}`}
@@ -219,6 +250,16 @@ export function ClientsPage() {
           </li>
         ))}
       </ul>
+      {!loading && clients.length === 0 ? (
+        <p className="mt-3 text-sm text-zinc-500">Nenhum cliente encontrado.</p>
+      ) : null}
+      {loading || loadingMore ? <ListLoadingSpinner /> : null}
+      {hasMore ? (
+        <LoadMoreSentinel enabled={!loading && !loadingMore} onLoadMore={loadMore} watch={clients.length} />
+      ) : null}
+      {!loading && !loadingMore && clients.length > 0 && !hasMore ? (
+        <p className="py-3 text-center text-xs text-zinc-500">Fim da lista</p>
+      ) : null}
       </div>
       </div>
     </div>

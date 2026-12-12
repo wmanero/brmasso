@@ -22,8 +22,10 @@ from app.schemas import (
     AppointmentUpdate,
     ChangePasswordRequest,
     ClientAnamnesisHintsRead,
+    AppointmentPage,
     ClientCreate,
     ClientImportResult,
+    ClientPage,
     ClientRead,
     ClientUpdate,
     LoginRequest,
@@ -55,7 +57,9 @@ from app.services import (
     create_weekly_appointment_series,
     find_therapist_conflict,
     list_appointments_in_range,
+    list_client_appointment_history,
     list_recent_clients,
+    search_clients,
     serialize_appointment,
     serialize_appointment_from_db,
     serialize_user_read,
@@ -352,6 +356,18 @@ def get_clients(
     return list(db.scalars(select(Client).order_by(Client.full_name)).all())
 
 
+@router.get("/clients/page", response_model=ClientPage)
+def get_clients_page(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    q: str = Query(default=""),
+    limit: int = Query(default=40, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+) -> ClientPage:
+    items, has_more = search_clients(db, q, limit=limit, offset=offset)
+    return ClientPage(items=items, has_more=has_more)
+
+
 @router.get("/clients/recent", response_model=list[ClientRead])
 def get_recent_clients(
     db: Session = Depends(get_db),
@@ -642,6 +658,27 @@ def get_audit_logs(
         from_date=from_date,
         to_date=to_date,
     )
+
+
+@router.get("/appointments/history", response_model=AppointmentPage)
+def get_appointment_history(
+    db: Session = Depends(get_db),
+    _: User = Depends(get_current_user),
+    client_id: int = Query(),
+    therapist_id: int | None = Query(default=None),
+    before: datetime | None = Query(default=None),
+    before_id: int | None = Query(default=None),
+    limit: int = Query(default=40, ge=1, le=100),
+) -> AppointmentPage:
+    items, has_more = list_client_appointment_history(
+        db,
+        client_id,
+        therapist_id=therapist_id,
+        before=before,
+        before_id=before_id,
+        limit=limit,
+    )
+    return AppointmentPage(items=items, has_more=has_more)
 
 
 @router.get("/appointments", response_model=list[AppointmentRead])

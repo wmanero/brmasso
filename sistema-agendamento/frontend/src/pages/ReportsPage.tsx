@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { ListLoadingSpinner, LoadMoreSentinel } from '../components/ListLoadingSpinner'
 import { useAuth } from '../context/AuthContext'
 import { ApiError, api } from '../lib/api'
 import { formatDateTime } from '../lib/datetime'
@@ -62,6 +63,8 @@ export function ReportsPage() {
   const [auditTo, setAuditTo] = useState('')
   const [auditHasMore, setAuditHasMore] = useState(false)
   const [auditLoadingMore, setAuditLoadingMore] = useState(false)
+  const [auditListRoot, setAuditListRoot] = useState<HTMLElement | null>(null)
+  const auditLoadingMoreRef = useRef(false)
   const [loading, setLoading] = useState(false)
   const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
@@ -116,7 +119,8 @@ export function ReportsPage() {
   }, [token, auditQueryParams])
 
   const loadMoreAudit = useCallback(() => {
-    if (!token || auditLoadingMore || !auditHasMore) return
+    if (!token || auditLoadingMoreRef.current || !auditHasMore) return
+    auditLoadingMoreRef.current = true
     setAuditLoadingMore(true)
     setError('')
     api
@@ -126,8 +130,11 @@ export function ReportsPage() {
         setAuditHasMore(rows.length === AUDIT_PAGE_SIZE)
       })
       .catch(() => setError('Não foi possível carregar mais registros'))
-      .finally(() => setAuditLoadingMore(false))
-  }, [token, auditQueryParams, audit.length, auditHasMore, auditLoadingMore])
+      .finally(() => {
+        auditLoadingMoreRef.current = false
+        setAuditLoadingMore(false)
+      })
+  }, [token, auditQueryParams, audit.length, auditHasMore])
 
   useEffect(() => {
     if (tab === 'month') loadMonth()
@@ -168,7 +175,7 @@ export function ReportsPage() {
       </div>
 
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
-      {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
+      {loading && tab !== 'audit' ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
 
       {tab === 'month' && !loading ? (
         <section className="space-y-4 rounded-2xl border border-zinc-200 bg-white p-4 shadow-sm lg:p-6">
@@ -362,36 +369,35 @@ export function ReportsPage() {
               />
             </label>
           </div>
-          {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
+          {loading ? <ListLoadingSpinner /> : null}
           {!loading && audit.length === 0 ? (
             <p className="text-sm text-zinc-500">Nenhum registro neste filtro.</p>
           ) : null}
           {!loading && audit.length > 0 ? (
-            <>
-              <ul className="max-h-[32rem] space-y-2 overflow-y-auto">
-                {audit.map((entry) => (
-                  <li key={entry.id} className="rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2.5 text-sm">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <span className="font-medium text-zinc-900">{entry.user_name}</span>
-                      <time className="text-xs text-zinc-500">{formatDateTime(entry.created_at)}</time>
-                    </div>
-                    <p className="mt-1 text-zinc-700">{entry.summary}</p>
-                  </li>
-                ))}
-              </ul>
-              {auditHasMore ? (
-                <button
-                  type="button"
-                  onClick={() => loadMoreAudit()}
-                  disabled={auditLoadingMore}
-                  className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-medium text-zinc-800 shadow-sm hover:bg-zinc-50 disabled:opacity-60"
-                >
-                  {auditLoadingMore ? 'Carregando…' : 'Ver mais'}
-                </button>
-              ) : (
-                <p className="text-xs text-zinc-500">Fim da lista para este filtro.</p>
-              )}
-            </>
+            <ul ref={setAuditListRoot} className="max-h-[32rem] space-y-2 overflow-y-auto">
+              {audit.map((entry) => (
+                <li key={entry.id} className="rounded-xl border border-zinc-100 bg-zinc-50 px-3 py-2.5 text-sm">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <span className="font-medium text-zinc-900">{entry.user_name}</span>
+                    <time className="text-xs text-zinc-500">{formatDateTime(entry.created_at)}</time>
+                  </div>
+                  <p className="mt-1 text-zinc-700">{entry.summary}</p>
+                </li>
+              ))}
+              <li>
+                {auditLoadingMore ? <ListLoadingSpinner /> : null}
+                {auditHasMore ? (
+                  <LoadMoreSentinel
+                    enabled={!auditLoadingMore && auditListRoot !== null}
+                    onLoadMore={loadMoreAudit}
+                    watch={audit.length}
+                    root={auditListRoot}
+                  />
+                ) : (
+                  <p className="py-3 text-center text-xs text-zinc-500">Fim da lista para este filtro.</p>
+                )}
+              </li>
+            </ul>
           ) : null}
         </section>
       ) : null}

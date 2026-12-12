@@ -46,6 +46,16 @@ export type Client = {
   created_at: string
 }
 
+export type ClientPage = {
+  items: Client[]
+  has_more: boolean
+}
+
+export type AppointmentPage = {
+  items: Appointment[]
+  has_more: boolean
+}
+
 export type ClientImportIssue = {
   row: number
   kind: 'error' | 'skipped'

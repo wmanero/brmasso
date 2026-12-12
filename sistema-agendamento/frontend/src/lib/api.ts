@@ -2,10 +2,12 @@ import { handleUnauthorizedResponse } from './authSession'
 import type {
   Anamnesis,
   Appointment,
+  AppointmentPage,
   AppointmentSeriesResult,
   AuditLogEntry,
   Client,
   ClientAnamnesisHints,
+  ClientPage,
   ClientImportResult,
   ClientsReturnListResponse,
   MonthSummary,
@@ -141,6 +143,14 @@ export const api = {
   clients(token: string) {
     return request<Client[]>('/clients', {}, token)
   },
+  clientPage(token: string, params?: { q?: string; limit?: number; offset?: number }) {
+    const search = new URLSearchParams()
+    if (params?.q) search.set('q', params.q)
+    if (params?.limit) search.set('limit', String(params.limit))
+    if (params?.offset) search.set('offset', String(params.offset))
+    const qs = search.toString()
+    return request<ClientPage>(`/clients/page${qs ? `?${qs}` : ''}`, {}, token)
+  },
   recentClients(token: string, limit = 8) {
     return request<Client[]>(`/clients/recent?limit=${limit}`, {}, token)
   },
@@ -214,6 +224,18 @@ export const api = {
     if (params?.client_id) search.set('client_id', String(params.client_id))
     const qs = search.toString()
     return request<Appointment[]>(`/appointments${qs ? `?${qs}` : ''}`, {}, token)
+  },
+  appointmentHistory(
+    token: string,
+    params: { client_id: number; therapist_id?: number; limit?: number; before?: string; before_id?: number },
+  ) {
+    const search = new URLSearchParams()
+    search.set('client_id', String(params.client_id))
+    if (params.therapist_id) search.set('therapist_id', String(params.therapist_id))
+    if (params.limit) search.set('limit', String(params.limit))
+    if (params.before) search.set('before', params.before)
+    if (params.before_id) search.set('before_id', String(params.before_id))
+    return request<AppointmentPage>(`/appointments/history?${search.toString()}`, {}, token)
   },
   createAppointment(
     token: string,

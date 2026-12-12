@@ -11,15 +11,13 @@ import { ClientSearchField } from '../components/ClientSearchField'
 import { AppointmentDateTimeFields } from '../components/AppointmentDateTimeFields'
 import { ServiceSelect } from '../components/ServiceSelect'
 import { datetimeLocalFieldToApi } from '../lib/datetime'
-import type { AppointmentStatus, Client, ClientAnamnesisHints, Service, User } from '../types'
+import type { AppointmentStatus, ClientAnamnesisHints, Service, User } from '../types'
 
 export function NewAppointmentPage() {
   const { token } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const preselectedClientId = searchParams.get('client_id') ?? ''
-  const [clients, setClients] = useState<Client[]>([])
-  const [recentClients, setRecentClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [error, setError] = useState('')
@@ -43,14 +41,7 @@ export function NewAppointmentPage() {
 
   useEffect(() => {
     if (!token) return
-    Promise.all([
-      api.clients(token),
-      api.recentClients(token),
-      api.therapists(token),
-      api.services(token),
-    ]).then(([c, recent, t, s]) => {
-      setClients(c)
-      setRecentClients(recent)
+    Promise.all([api.therapists(token), api.services(token)]).then(([t, s]) => {
       setTherapists(t)
       setServices(s)
       setForm((f) => {
@@ -153,8 +144,6 @@ export function NewAppointmentPage() {
       >
         <ClientSearchField
           required
-          clients={clients}
-          recentClients={recentClients}
           value={form.client_id}
           onChange={(client_id) => setForm((f) => ({ ...f, client_id }))}
         />

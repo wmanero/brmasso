@@ -17,11 +17,11 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _create_client(client, token: str, name: str = "Cliente Teste") -> int:
+def _create_client(client, token: str, name: str = "Cliente Teste", phone: str = "(11) 98765-4321") -> int:
     response = client.post(
         "/api/v1/clients",
         headers=_auth(token),
-        json={"full_name": name, "phone": "(11) 98765-4321"},
+        json={"full_name": name, "phone": phone},
     )
     assert response.status_code == 201, response.text
     return response.json()["id"]
@@ -281,3 +281,41 @@ def test_appointments_can_be_filtered_by_client(client):
     assert len(body) == 1
     assert body[0]["client_id"] == ana
     assert body[0]["client_name"] == "Ana Filtro"
+
+
+def test_client_history_pages_newest_first(client):
+    settings = get_settings()
+    token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
+    ana = _create_client(client, token, name="Ana Historico", phone="(11) 90000-0001")
+    bia = _create_client(client, token, name="Bia Historico", phone="(11) 90000-0002")
+    therapist_id, _ = _therapist_ids(client, token)
+    _create_appointment(client, token, client_id=bia, therapist_id=therapist_id, starts_at="2030-08-01T09:00:00")
+    older = _create_appointment(
+        client, token, client_id=ana, therapist_id=therapist_id, starts_at="2030-08-01T10:00:00"
+    )
+    middle = _create_appointment(
+        client, token, client_id=ana, therapist_id=therapist_id, starts_at="2030-08-02T10:00:00"
+    )
+    newest = _create_appointment(
+        client, token, client_id=ana, therapist_id=therapist_id, starts_at="2030-08-03T10:00:00"
+    )
+
+    first = client.get(
+        f"/api/v1/appointments/history?client_id={ana}&limit=2",
+        headers=_auth(token),
+    )
+    assert first.status_code == 200, first.text
+    page = first.json()
+    assert page["has_more"] is True
+    assert [item["id"] for item in page["items"]] == [newest, middle]
+
+    cursor = page["items"][-1]
+    second = client.get(
+        f"/api/v1/appointments/history?client_id={ana}&limit=2"
+        f"&before={cursor['starts_at']}&before_id={cursor['id']}",
+        headers=_auth(token),
+    )
+    assert second.status_code == 200, second.text
+    rest = second.json()
+    assert rest["has_more"] is False
+    assert [item["id"] for item in rest["items"]] == [older]

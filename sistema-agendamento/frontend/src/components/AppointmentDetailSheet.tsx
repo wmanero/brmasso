@@ -10,11 +10,12 @@ import { CourtesyField } from './CourtesyField'
 import { AppointmentBillingBadge, PaymentField } from './PaymentField'
 import { AppointmentWhatsAppActions } from './AppointmentWhatsAppActions'
 import { AppointmentDateTimeFields } from './AppointmentDateTimeFields'
+import { ClientSearchField } from './ClientSearchField'
 import { normalizeServiceName } from '../lib/serviceNames'
 import { ServiceSelect } from './ServiceSelect'
 import { datetimeLocalFieldToApi, formatDateTime, toDatetimeLocalField } from '../lib/datetime'
 import { canAccessAllAppointments, canDeleteAppointment } from '../lib/roles'
-import type { Anamnesis, Appointment, AppointmentStatus, Client, Service, User } from '../types'
+import type { Anamnesis, Appointment, AppointmentStatus, Service, User } from '../types'
 
 type Props = {
   appointment: Appointment
@@ -26,7 +27,6 @@ type Props = {
 export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDeleted }: Props) {
   const { token, user, loading: authLoading } = useAuth()
   const [editing, setEditing] = useState(false)
-  const [clients, setClients] = useState<Client[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [latestAnamnesis, setLatestAnamnesis] = useState<Anamnesis | null>(null)
@@ -66,12 +66,10 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
   useEffect(() => {
     if (!token) return
     Promise.all([
-      api.clients(token),
       api.therapists(token),
       api.services(token, true),
       api.anamneses(token, appointment.client_id),
-    ]).then(([c, t, s, anamneses]) => {
-      setClients(c)
+    ]).then(([t, s, anamneses]) => {
       setTherapists(t)
       setServices(s)
       setLatestAnamnesis(anamneses[0] ?? null)
@@ -306,21 +304,14 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
             </div>
           ) : (
             <form id="edit-appointment-form" onSubmit={handleSave} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="block text-sm">
-                Cliente
-                <select
-                  required
-                  value={form.client_id}
-                  onChange={(e) => setForm((f) => ({ ...f, client_id: e.target.value }))}
-                  className="field-select mt-1 py-2"
-                >
-                  {clients.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.full_name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <ClientSearchField
+                required
+                menu="inline"
+                value={form.client_id}
+                onChange={(clientId) => {
+                  if (clientId) setForm((f) => ({ ...f, client_id: clientId }))
+                }}
+              />
               <label className="block text-sm">
                 Profissional
                 <select

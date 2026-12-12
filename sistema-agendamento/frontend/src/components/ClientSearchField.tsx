@@ -1,96 +1,148 @@
-import { useEffect, useId, useMemo, useState } from 'react'
-import { normalizeForSearch, phoneDigits } from '../lib/formatters'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useAuth } from '../context/AuthContext'
+import { api } from '../lib/api'
+import { LIST_PAGE_SIZE } from '../lib/listPaging'
 import type { Client } from '../types'
+import { ListLoadingSpinner, LoadMoreSentinel } from './ListLoadingSpinner'
 
 type Props = {
-  clients: Client[]
-  recentClients: Client[]
   value: string
   onChange: (clientId: string) => void
   required?: boolean
   label?: 'form' | 'filter'
+  menu?: 'overlay' | 'inline'
 }
 
-function matchesQuery(client: Client, q: string, phoneQ: string): boolean {
-  if (!q && !phoneQ) return true
-  if (q && normalizeForSearch(client.full_name).includes(q)) return true
-  if (phoneQ && phoneDigits(client.phone).includes(phoneQ)) return true
-  return false
-}
-
-export function ClientSearchField({
-  clients,
-  recentClients,
-  value,
-  onChange,
-  required,
-  label = 'form',
-}: Props) {
+export function ClientSearchField({ value, onChange, required, label = 'form', menu = 'overlay' }: Props) {
+  const { token } = useAuth()
   const listId = useId()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
+  const [selected, setSelected] = useState<Client | null>(null)
+  const [recentClients, setRecentClients] = useState<Client[]>([])
+  const [results, setResults] = useState<Client[]>([])
+  const [hasMore, setHasMore] = useState(false)
+  const [searching, setSearching] = useState(false)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [menuRoot, setMenuRoot] = useState<HTMLElement | null>(null)
+  const loadingMoreRef = useRef(false)
+  const searchGeneration = useRef(0)
 
-  const selected = useMemo(
-    () => clients.find((c) => String(c.id) === value) ?? null,
-    [clients, value],
-  )
+  const trimmed = query.trim()
+  const searchingText = trimmed.length > 0
 
   useEffect(() => {
-    if (value && selected && !open) {
-      setQuery(selected.full_name)
+    if (!token) return
+    let cancelled = false
+    api.recentClients(token).then((list) => {
+      if (!cancelled) setRecentClients(list)
+    })
+    return () => {
+      cancelled = true
     }
+  }, [token])
+
+  useEffect(() => {
+    if (!token || !value) {
+      setSelected(null)
+      return
+    }
+    const known =
+      recentClients.find((client) => String(client.id) === value) ??
+      results.find((client) => String(client.id) === value)
+    if (known) {
+      setSelected(known)
+      return
+    }
+    let cancelled = false
+    api.client(token, Number(value)).then((client) => {
+      if (!cancelled) setSelected(client)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [token, value, recentClients, results])
+
+  useEffect(() => {
+    if (value && selected && !open) setQuery(selected.full_name)
   }, [value, selected, open])
 
-  const recentIds = useMemo(() => new Set(recentClients.map((c) => c.id)), [recentClients])
-  const q = normalizeForSearch(query.trim())
-  const phoneQ = phoneDigits(query)
+  useEffect(() => {
+    if (!token || !open || !searchingText) return
+    const generation = searchGeneration.current + 1
+    searchGeneration.current = generation
+    setResults([])
+    setHasMore(false)
+    setSearching(true)
+    let cancelled = false
+    const handle = window.setTimeout(() => {
+      api
+        .clientPage(token, { q: trimmed, limit: LIST_PAGE_SIZE, offset: 0 })
+        .then((page) => {
+          if (cancelled || generation !== searchGeneration.current) return
+          setResults(page.items)
+          setHasMore(page.has_more)
+        })
+        .finally(() => {
+          if (!cancelled && generation === searchGeneration.current) setSearching(false)
+        })
+    }, 250)
+    return () => {
+      cancelled = true
+      window.clearTimeout(handle)
+    }
+  }, [token, open, searchingText, trimmed])
 
-  const filteredRecent = useMemo(
-    () => recentClients.filter((c) => matchesQuery(c, q, phoneQ)),
-    [recentClients, q, phoneQ],
-  )
-  const filteredOthers = useMemo(
-    () =>
-      clients.filter((c) => !recentIds.has(c.id) && matchesQuery(c, q, phoneQ)),
-    [clients, recentIds, q, phoneQ],
-  )
-
-  const hasResults = filteredRecent.length > 0 || filteredOthers.length > 0
-  const showList = open
+  function loadMore() {
+    if (!token || !searchingText || !hasMore || searching || loadingMoreRef.current) return
+    const generation = searchGeneration.current
+    loadingMoreRef.current = true
+    setLoadingMore(true)
+    api
+      .clientPage(token, { q: trimmed, limit: LIST_PAGE_SIZE, offset: results.length })
+      .then((page) => {
+        if (generation !== searchGeneration.current) return
+        setResults((prev) => {
+          const seen = new Set(prev.map((client) => client.id))
+          return [...prev, ...page.items.filter((client) => !seen.has(client.id))]
+        })
+        setHasMore(page.has_more)
+      })
+      .finally(() => {
+        loadingMoreRef.current = false
+        setLoadingMore(false)
+      })
+  }
 
   function pick(client: Client) {
     onChange(String(client.id))
+    setSelected(client)
     setQuery(client.full_name)
     setOpen(false)
   }
 
-  function renderSection(title: string, items: Client[]) {
-    if (items.length === 0) return null
+  function renderOption(client: Client) {
     return (
-      <li role="presentation">
-        <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">{title}</p>
-        <ul>
-          {items.map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                role="option"
-                aria-selected={value === String(c.id)}
-                className={`w-full px-3 py-2.5 text-left text-sm hover:bg-violet-50 ${
-                  value === String(c.id) ? 'bg-violet-100 font-medium text-violet-900' : 'text-zinc-800'
-                }`}
-                onMouseDown={(e) => e.preventDefault()}
-                onClick={() => pick(c)}
-              >
-                <span className="block">{c.full_name}</span>
-                <span className="block text-xs text-zinc-500">{c.phone}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+      <li key={client.id}>
+        <button
+          type="button"
+          role="option"
+          aria-selected={value === String(client.id)}
+          className={`w-full px-3 py-2.5 text-left text-sm hover:bg-violet-50 ${
+            value === String(client.id) ? 'bg-violet-100 font-medium text-violet-900' : 'text-zinc-800'
+          }`}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => pick(client)}
+        >
+          <span className="block">{client.full_name}</span>
+          <span className="block text-xs text-zinc-500">{client.phone}</span>
+        </button>
       </li>
     )
   }
+
+  const showList = open
+  const visibleResults = searchingText ? results : recentClients
 
   return (
     <div className="relative">
@@ -127,20 +179,47 @@ export function ClientSearchField({
       {showList ? (
         <ul
           id={listId}
+          ref={setMenuRoot}
           role="listbox"
-          className="absolute z-30 mt-1 max-h-64 w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-lg"
+          className={`z-30 max-h-64 w-full overflow-y-auto rounded-xl border border-zinc-200 bg-white py-1 shadow-lg ${
+            menu === 'inline' ? 'mt-1' : 'absolute mt-1'
+          }`}
         >
-          {!hasResults ? (
+          {!searchingText && recentClients.length === 0 ? (
+            <li className="px-3 py-3 text-sm text-zinc-500">Digite nome ou telefone para buscar.</li>
+          ) : null}
+          {!searchingText && recentClients.length > 0 ? (
+            <li role="presentation">
+              <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+                Últimos clientes
+              </p>
+              <ul>{recentClients.map(renderOption)}</ul>
+            </li>
+          ) : null}
+          {searchingText && !searching && results.length === 0 ? (
             <li className="px-3 py-3 text-sm text-zinc-500">Nenhum cliente encontrado</li>
-          ) : (
-            <>
-              {renderSection('Últimos clientes', filteredRecent)}
-              {renderSection(
-                filteredRecent.length > 0 ? 'Todos os clientes' : 'Clientes',
-                filteredOthers,
-              )}
-            </>
-          )}
+          ) : null}
+          {searchingText && results.length > 0 ? (
+            <li role="presentation">
+              <p className="px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-zinc-500">Clientes</p>
+              <ul>{results.map(renderOption)}</ul>
+            </li>
+          ) : null}
+          {searching || loadingMore ? (
+            <li>
+              <ListLoadingSpinner />
+            </li>
+          ) : null}
+          {searchingText && hasMore ? (
+            <li>
+              <LoadMoreSentinel
+                enabled={open && !searching && !loadingMore && menuRoot !== null}
+                onLoadMore={loadMore}
+                watch={visibleResults.length}
+                root={menuRoot}
+              />
+            </li>
+          ) : null}
         </ul>
       ) : null}
       {required && !value && selected === null ? (

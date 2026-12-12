@@ -1,7 +1,8 @@
 import { Link } from 'react-router-dom'
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppointmentAnamnesisBadges } from '../components/AppointmentAnamnesisBadges'
 import { ClientSearchField } from '../components/ClientSearchField'
+import { ListLoadingSpinner, LoadMoreSentinel } from '../components/ListLoadingSpinner'
 import { CourtesyBadge } from '../components/CourtesyField'
 import { AppointmentBillingBadge, PaymentBadge } from '../components/PaymentField'
 import { AppointmentDetailSheet } from '../components/AppointmentDetailSheet'
@@ -9,8 +10,9 @@ import { useAuth } from '../context/AuthContext'
 import { api } from '../lib/api'
 import { statusBadgeClass, statusLabel } from '../lib/appointmentStatus'
 import { addDays, formatDayLabel, formatTime, parseApiDateTime, startOfWeek, toApiRangeBoundary } from '../lib/datetime'
+import { LIST_PAGE_SIZE } from '../lib/listPaging'
 import { isClinicalProfessional } from '../lib/roles'
-import type { Appointment, Client, User } from '../types'
+import type { Appointment, User } from '../types'
 
 type AgendaViewMode = 'week' | 'day'
 
@@ -40,10 +42,11 @@ export function AgendaPage() {
   const [focusDate, setFocusDate] = useState(() => startOfDay(new Date()))
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [therapists, setTherapists] = useState<User[]>([])
-  const [clients, setClients] = useState<Client[]>([])
-  const [recentClients, setRecentClients] = useState<Client[]>([])
   const [filterTherapistId, setFilterTherapistId] = useState<number | 'all'>('all')
   const [filterClientId, setFilterClientId] = useState('')
+  const [historyHasMore, setHistoryHasMore] = useState(false)
+  const [historyLoadingMore, setHistoryLoadingMore] = useState(false)
+  const historyLoadingMoreRef = useRef(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<Appointment | null>(null)
@@ -70,13 +73,23 @@ export function AgendaPage() {
     setError('')
     if (filteringByClient) setAppointments([])
     const therapistId = filterTherapistId === 'all' ? undefined : filterTherapistId
-    const params = filteringByClient
-      ? { client_id: Number(filterClientId), therapist_id: therapistId }
-      : { from: range.from, to: range.to, therapist_id: therapistId }
-    api
-      .appointments(token, params)
-      .then((list) => {
-        if (!cancelled) setAppointments(list)
+    const request = filteringByClient
+      ? api.appointmentHistory(token, {
+          client_id: Number(filterClientId),
+          therapist_id: therapistId,
+          limit: LIST_PAGE_SIZE,
+        })
+      : api.appointments(token, { from: range.from, to: range.to, therapist_id: therapistId })
+    request
+      .then((result) => {
+        if (cancelled) return
+        if ('items' in result) {
+          setAppointments(result.items)
+          setHistoryHasMore(result.has_more)
+          return
+        }
+        setAppointments(result)
+        setHistoryHasMore(false)
       })
       .catch(() => {
         if (!cancelled) setError('Não foi possível carregar a agenda')
@@ -101,12 +114,6 @@ export function AgendaPage() {
     let cancelled = false
     api.therapists(token).then((th) => {
       if (!cancelled) setTherapists(th)
-    })
-    api.clients(token).then((list) => {
-      if (!cancelled) setClients(list)
-    })
-    api.recentClients(token).then((list) => {
-      if (!cancelled) setRecentClients(list)
     })
     return () => {
       cancelled = true
@@ -175,6 +182,43 @@ export function AgendaPage() {
     }
     return map
   }, [appointments, days])
+
+  const loadOlderAppointments = useCallback(() => {
+    if (!token || !filteringByClient || !historyHasMore || loading || historyLoadingMoreRef.current) return
+    const oldest = appointments[appointments.length - 1]
+    if (!oldest) return
+    historyLoadingMoreRef.current = true
+    setHistoryLoadingMore(true)
+    const therapistId = filterTherapistId === 'all' ? undefined : filterTherapistId
+    api
+      .appointmentHistory(token, {
+        client_id: Number(filterClientId),
+        therapist_id: therapistId,
+        limit: LIST_PAGE_SIZE,
+        before: oldest.starts_at,
+        before_id: oldest.id,
+      })
+      .then((page) => {
+        setAppointments((prev) => {
+          const seen = new Set(prev.map((item) => item.id))
+          return [...prev, ...page.items.filter((item) => !seen.has(item.id))]
+        })
+        setHistoryHasMore(page.has_more)
+      })
+      .catch(() => setError('Não foi possível carregar a agenda'))
+      .finally(() => {
+        historyLoadingMoreRef.current = false
+        setHistoryLoadingMore(false)
+      })
+  }, [
+    token,
+    filteringByClient,
+    historyHasMore,
+    loading,
+    appointments,
+    filterTherapistId,
+    filterClientId,
+  ])
 
   function handleUpdated(appt: Appointment) {
     setAppointments((list) => list.map((item) => (item.id === appt.id ? appt : item)))
@@ -314,8 +358,6 @@ export function AgendaPage() {
             <ClientSearchField
               key={filterClientId || 'none'}
               label="filter"
-              clients={clients}
-              recentClients={recentClients}
               value={filterClientId}
               onChange={(clientId) => {
                 if (clientId) setFilterClientId(clientId)
@@ -339,8 +381,8 @@ export function AgendaPage() {
         </p>
       ) : null}
 
-      {loading ? <p className="text-sm text-zinc-500">Carregando…</p> : null}
       {error ? <p className="text-sm text-red-600">{error}</p> : null}
+      {loading && !filteringByClient ? <ListLoadingSpinner /> : null}
 
       {filteringByClient && !loading && appointments.length === 0 ? (
         <p className="text-sm text-zinc-500">
@@ -438,6 +480,17 @@ export function AgendaPage() {
           )
         })}
       </div>
+      {filteringByClient && (loading || historyLoadingMore) ? <ListLoadingSpinner /> : null}
+      {filteringByClient && historyHasMore ? (
+        <LoadMoreSentinel
+          enabled={!loading && !historyLoadingMore}
+          onLoadMore={loadOlderAppointments}
+          watch={appointments.length}
+        />
+      ) : null}
+      {filteringByClient && !loading && !historyLoadingMore && appointments.length > 0 && !historyHasMore ? (
+        <p className="py-3 text-center text-xs text-zinc-500">Fim da lista</p>
+      ) : null}
     </div>
   )
 }
