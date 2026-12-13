@@ -103,10 +103,16 @@ export function ClientDetailPage() {
     if (!token) return
     setError('')
     setMessage('')
+    const summary = anamnesisForm.summary.trim()
+    const pain_points = anamnesisForm.pain_points.trim()
+    if (!summary && !pain_points) {
+      setError('Preencha o resumo ou as anotações')
+      return
+    }
     try {
       await api.createAnamnesis(token, clientId, {
-        summary: anamnesisForm.summary.trim(),
-        pain_points: anamnesisForm.pain_points.trim(),
+        summary,
+        pain_points,
         contraindications: anamnesisForm.contraindications.trim() || null,
       })
       setAnamnesisForm({ summary: '', pain_points: '', contraindications: '' })
@@ -238,10 +244,10 @@ export function ClientDetailPage() {
           <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6">
             <h3 className="text-lg font-semibold text-zinc-900">Nova anamnese (simples)</h3>
             <form onSubmit={handleAnamnesis} className="mt-4 space-y-4">
+              <p className="text-xs text-zinc-500">Preencha o resumo ou as anotações (pelo menos um dos dois).</p>
               <label className="block text-sm lg:text-base">
                 Resumo / queixa principal
                 <textarea
-                  required
                   rows={3}
                   value={anamnesisForm.summary}
                   onChange={(e) => setAnamnesisForm((f) => ({ ...f, summary: e.target.value }))}
@@ -249,9 +255,8 @@ export function ClientDetailPage() {
                 />
               </label>
               <label className="block text-sm lg:text-base">
-                Pontos de dor / areas
+                Anotações
                 <textarea
-                  required
                   rows={3}
                   value={anamnesisForm.pain_points}
                   onChange={(e) => setAnamnesisForm((f) => ({ ...f, pain_points: e.target.value }))}
@@ -290,12 +295,16 @@ export function ClientDetailPage() {
               {anamneses.map((item) => (
                 <article key={item.id} className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6">
                   <p className="text-xs text-zinc-500 lg:text-sm">{formatDateTime(item.submitted_at)}</p>
-                  <p className="mt-3 text-sm leading-relaxed lg:text-base">
-                    <span className="font-medium text-zinc-800">Resumo:</span> {item.summary}
-                  </p>
-                  <p className="mt-2 text-sm leading-relaxed lg:text-base">
-                    <span className="font-medium text-zinc-800">Dores:</span> {item.pain_points}
-                  </p>
+                  {item.summary ? (
+                    <p className="mt-3 text-sm leading-relaxed lg:text-base">
+                      <span className="font-medium text-zinc-800">Resumo:</span> {item.summary}
+                    </p>
+                  ) : null}
+                  {item.pain_points ? (
+                    <p className="mt-2 text-sm leading-relaxed lg:text-base">
+                      <span className="font-medium text-zinc-800">Anotações:</span> {item.pain_points}
+                    </p>
+                  ) : null}
                   {item.contraindications ? (
                     <p className="mt-2 text-sm leading-relaxed lg:text-base">
                       <span className="font-medium text-zinc-800">Contraindicações:</span> {item.contraindications}

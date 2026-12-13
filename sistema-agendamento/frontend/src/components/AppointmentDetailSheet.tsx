@@ -293,12 +293,16 @@ export function AppointmentDetailSheet({ appointment, onClose, onUpdated, onDele
               {latestAnamnesis ? (
                 <div className="rounded-xl border border-violet-100 bg-violet-50/50 p-4">
                   <p className="text-xs font-medium uppercase text-violet-800">Última anamnese</p>
-                  <p className="mt-2 text-sm">
-                    <span className="font-medium">Resumo:</span> {latestAnamnesis.summary}
-                  </p>
-                  <p className="mt-1 text-sm">
-                    <span className="font-medium">Dores:</span> {latestAnamnesis.pain_points}
-                  </p>
+                  {latestAnamnesis.summary ? (
+                    <p className="mt-2 text-sm">
+                      <span className="font-medium">Resumo:</span> {latestAnamnesis.summary}
+                    </p>
+                  ) : null}
+                  {latestAnamnesis.pain_points ? (
+                    <p className="mt-1 text-sm">
+                      <span className="font-medium">Anotações:</span> {latestAnamnesis.pain_points}
+                    </p>
+                  ) : null}
                 </div>
               ) : (
                 <p className="text-sm text-zinc-500">Sem anamnese cadastrada para este cliente.</p>

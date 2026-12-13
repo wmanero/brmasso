@@ -168,9 +168,15 @@ class ClientAnamnesisHintsRead(BaseModel):
 
 
 class AnamnesisCreate(BaseModel):
-    summary: str = Field(min_length=1)
-    pain_points: str = Field(min_length=1)
+    summary: str = ""
+    pain_points: str = ""
     contraindications: str | None = None
+
+    @model_validator(mode="after")
+    def summary_or_notes_required(self):
+        if not self.summary.strip() and not self.pain_points.strip():
+            raise ValueError("Informe o resumo ou as anotações")
+        return self
 
 
 class AnamnesisRead(BaseModel):
