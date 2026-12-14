@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.client_identity import duplicate_identity, normalize_name_key, phone_digits
 from app.models import Client
 from app.schemas import ClientCreate, ClientImportIssue, ClientImportResult, ClientImportRowPreview
 
@@ -47,10 +48,6 @@ HEADER_ALIASES: dict[str, str] = {
     "notes": "notes",
     "obs": "notes",
 }
-
-
-def phone_digits(value: str) -> str:
-    return re.sub(r"\D", "", value)
 
 
 def format_brazil_phone(value: str) -> str:
@@ -201,19 +198,11 @@ def _parse_xlsx_rows(content: bytes) -> list[tuple[int, dict[str, str]]]:
         workbook.close()
 
 
-def _normalize_name_key(full_name: str) -> str:
-    return " ".join(full_name.lower().split())
-
-
-def _duplicate_identity(full_name: str, email: str | None) -> tuple[str, str | None]:
-    return (_normalize_name_key(full_name), email.casefold() if email else None)
-
-
 def _existing_clients_by_identity(db: Session) -> dict[tuple[str, str | None], Client]:
     clients = db.scalars(select(Client)).all()
     by_identity: dict[tuple[str, str | None], Client] = {}
     for client in clients:
-        key = _duplicate_identity(client.full_name, client.email)
+        key = duplicate_identity(client.full_name, client.email)
         if key not in by_identity:
             by_identity[key] = client
     return by_identity
@@ -275,7 +264,7 @@ def import_clients_from_file(
             issues.append(ClientImportIssue(row=row_number, kind="error", message=msg))
             continue
 
-        identity = _duplicate_identity(payload.full_name, payload.email)
+        identity = duplicate_identity(payload.full_name, payload.email)
 
         if identity in seen_in_file:
             skipped += 1

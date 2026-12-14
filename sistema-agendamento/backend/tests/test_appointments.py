@@ -17,11 +17,11 @@ def _auth(token: str) -> dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _create_client(client, token: str, name: str = "Cliente Teste") -> int:
+def _create_client(client, token: str, name: str = "Cliente Teste", phone: str = "(11) 98765-4321") -> int:
     response = client.post(
         "/api/v1/clients",
         headers=_auth(token),
-        json={"full_name": name, "phone": "(11) 98765-4321"},
+        json={"full_name": name, "phone": phone},
     )
     assert response.status_code == 201, response.text
     return response.json()["id"]
@@ -265,8 +265,8 @@ def test_paid_flag_is_cleared_when_courtesy(client):
 def test_appointments_can_be_filtered_by_client(client):
     settings = get_settings()
     token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
-    ana = _create_client(client, token, name="Ana Filtro")
-    bia = _create_client(client, token, name="Bia Filtro")
+    ana = _create_client(client, token, name="Ana Filtro", phone="(11) 98765-4301")
+    bia = _create_client(client, token, name="Bia Filtro", phone="(11) 98765-4302")
     therapist_id, _ = _therapist_ids(client, token)
     _create_appointment(
         client, token, client_id=ana, therapist_id=therapist_id, starts_at="2030-07-01T10:00:00"

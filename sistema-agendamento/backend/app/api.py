@@ -8,7 +8,8 @@ from sqlalchemy.orm import Session, joinedload
 from app.core.datetime_utils import to_clinic_naive
 from app.core.security import create_access_token, get_password_hash, verify_password
 from app.db.session import get_db
-from app.client_import import IMPORT_TEMPLATE_CSV, clients_export_csv, import_clients_from_file
+from app.client_identity import assert_client_identity_available
+from app.client_import import IMPORT_TEMPLATE_CSV, clients_export_csv, import_clients_from_file, normalize_email_field
 from app.deps import get_current_user, require_staff_admin
 from app.models import Anamnesis, Appointment, AppointmentStatus, Client, Service, User, UserRole
 from app.roles import get_clinical_professional, require_appointment_delete_access
@@ -367,7 +368,20 @@ def create_client(
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> Client:
-    client = Client(**payload.model_dump())
+    data = payload.model_dump()
+    data["full_name"] = data["full_name"].strip()
+    data["phone"] = data["phone"].strip()
+    if data.get("email") is not None:
+        try:
+            data["email"] = normalize_email_field(data["email"])
+        except ValueError as exc:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+    assert_client_identity_available(
+        db,
+        phone=data["phone"],
+        email=data.get("email"),
+    )
+    client = Client(**data)
     db.add(client)
     db.commit()
     db.refresh(client)
@@ -464,7 +478,21 @@ def update_client(
         data["phone"] = data["phone"].strip()
     if "email" in data:
         email = data["email"]
-        data["email"] = email.strip() if isinstance(email, str) and email.strip() else None
+        if isinstance(email, str) and email.strip():
+            try:
+                data["email"] = normalize_email_field(email)
+            except ValueError as exc:
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
+        else:
+            data["email"] = None
+    merged_phone = data.get("phone", client.phone)
+    merged_email = data["email"] if "email" in data else client.email
+    assert_client_identity_available(
+        db,
+        phone=merged_phone,
+        email=merged_email,
+        exclude_id=client_id,
+    )
     if "notes" in data:
         notes = data["notes"]
         data["notes"] = notes.strip() if isinstance(notes, str) and notes.strip() else None

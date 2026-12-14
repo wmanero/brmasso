@@ -1,8 +1,10 @@
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
+import { ClientDuplicateToast } from '../components/ClientDuplicateToast'
+import { getClientDuplicateChecks } from '../lib/clientDuplicates'
 import {
   emailFieldError,
   formatBrazilPhone,
@@ -32,6 +34,11 @@ export function ClientsPage() {
   useEffect(() => {
     load().catch(() => setError('Não foi possível carregar clientes'))
   }, [token])
+
+  const duplicateChecks = useMemo(
+    () => getClientDuplicateChecks(clients, form),
+    [clients, form.full_name, form.phone, form.email],
+  )
 
   const filtered = clients.filter((c) => {
     const q = normalizeForSearch(query.trim())
@@ -65,6 +72,18 @@ export function ClientsPage() {
     const emailErr = emailFieldError(form.email, true)
     setEmailError(emailErr)
     if (emailErr) return
+    if (duplicateChecks.blocked) {
+      if (duplicateChecks.existingByEmail) {
+        setError(
+          `Já existe um cliente com este e-mail: ${duplicateChecks.existingByEmail.full_name}`,
+        )
+      } else if (duplicateChecks.existingByPhone) {
+        setError(
+          `Já existe um cliente com este telefone: ${duplicateChecks.existingByPhone.full_name}`,
+        )
+      }
+      return
+    }
     try {
       await api.createClient(token, {
         full_name: form.full_name.trim(),
@@ -84,6 +103,7 @@ export function ClientsPage() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
+      <ClientDuplicateToast checks={duplicateChecks} open={showForm} />
       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between lg:gap-6">
         <div className="min-w-0 space-y-2">
           <h2 className="text-xl font-semibold lg:text-2xl">Clientes</h2>
@@ -193,7 +213,11 @@ export function ClientsPage() {
               className="mt-1 w-full rounded-xl border border-zinc-300 px-3 py-2"
             />
           </label>
-          <button type="submit" className="w-full rounded-xl bg-zinc-900 py-2.5 text-sm font-medium text-white">
+          <button
+            type="submit"
+            disabled={duplicateChecks.blocked}
+            className="w-full rounded-xl bg-zinc-900 py-2.5 text-sm font-medium text-white disabled:cursor-not-allowed disabled:opacity-50"
+          >
             Salvar cliente
           </button>
         </form>

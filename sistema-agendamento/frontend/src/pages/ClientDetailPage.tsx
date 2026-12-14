@@ -1,10 +1,12 @@
 import type { FormEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { api, ApiError } from '../lib/api'
 import { formatBirthdayDayMonth, turningAge } from '../lib/birthday'
 import { formatDateTime } from '../lib/datetime'
+import { ClientDuplicateToast } from '../components/ClientDuplicateToast'
+import { getClientDuplicateChecks } from '../lib/clientDuplicates'
 import { emailFieldError, formatBrazilPhone, formatPersonName } from '../lib/formatters'
 import type { Anamnesis, Client } from '../types'
 
@@ -29,12 +31,14 @@ export function ClientDetailPage() {
   const [emailError, setEmailError] = useState<string | null>(null)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
+  const [allClients, setAllClients] = useState<Client[]>([])
 
   useEffect(() => {
     if (!token || !clientId) return
-    Promise.all([api.client(token, clientId), api.anamneses(token, clientId)])
-      .then(([c, list]) => {
+    Promise.all([api.client(token, clientId), api.anamneses(token, clientId), api.clients(token)])
+      .then(([c, list, clients]) => {
         setClient(c)
+        setAllClients(clients)
         setProfileForm({
           full_name: c.full_name,
           phone: c.phone,
@@ -47,6 +51,11 @@ export function ClientDetailPage() {
       .catch(() => setError('Cliente não encontrado'))
   }, [token, clientId])
 
+  const duplicateChecks = useMemo(
+    () => getClientDuplicateChecks(allClients, profileForm, clientId),
+    [allClients, profileForm, clientId],
+  )
+
   async function handleProfileSave(event: FormEvent) {
     event.preventDefault()
     if (!token || !client) return
@@ -55,6 +64,7 @@ export function ClientDetailPage() {
     const emailErr = emailFieldError(profileForm.email, true)
     setEmailError(emailErr)
     if (emailErr) return
+    if (duplicateChecks.blocked) return
     setProfileSaving(true)
     try {
       const updated = await api.updateClient(token, clientId, {
@@ -73,6 +83,8 @@ export function ClientDetailPage() {
         notes: updated.notes ?? '',
       })
       setProfileMessage('Dados do cliente atualizados')
+      const clients = await api.clients(token)
+      setAllClients(clients)
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Erro ao salvar cliente')
     } finally {
@@ -134,6 +146,7 @@ export function ClientDetailPage() {
 
   return (
     <div className="space-y-5 lg:space-y-6">
+      <ClientDuplicateToast checks={duplicateChecks} open />
       <div className="flex flex-col gap-3 rounded-2xl border border-violet-100 bg-violet-50/60 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-semibold text-zinc-900 lg:text-2xl">{client.full_name}</h1>
@@ -220,8 +233,8 @@ export function ClientDetailPage() {
               <div className="flex flex-wrap gap-2 pt-1">
                 <button
                   type="submit"
-                  disabled={profileSaving}
-                  className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-60"
+                  disabled={profileSaving || duplicateChecks.blocked}
+                  className="rounded-xl bg-violet-700 px-4 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {profileSaving ? 'Salvando…' : 'Salvar alterações'}
                 </button>

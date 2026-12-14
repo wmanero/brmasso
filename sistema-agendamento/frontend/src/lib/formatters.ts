@@ -18,6 +18,15 @@ export function normalizeForSearch(text: string): string {
     .toLowerCase()
 }
 
+/** Mesma normalização de nome usada no backend para duplicados (nome + e-mail). */
+export function normalizeClientNameKey(fullName: string): string {
+  return fullName.trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+export function normalizeClientEmailKey(email: string): string {
+  return email.trim().toLowerCase()
+}
+
 /** Celular BR: (DD) 9XXXX-XXXX ou fixo (DD) XXXX-XXXX */
 export function formatBrazilPhone(value: string): string {
   const digits = phoneDigits(value).slice(0, 11)
