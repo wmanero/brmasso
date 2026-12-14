@@ -257,9 +257,11 @@ export function ClientDetailPage() {
           <section className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-sm lg:p-6">
             <h3 className="text-lg font-semibold text-zinc-900">Nova anamnese (simples)</h3>
             <form onSubmit={handleAnamnesis} className="mt-4 space-y-4">
-              <p className="text-xs text-zinc-500">Preencha o resumo ou as anotações (pelo menos um dos dois).</p>
+              <p className="text-xs text-zinc-500">
+                Preencha o resumo ou as anotações gerais (pelo menos um dos dois).
+              </p>
               <label className="block text-sm lg:text-base">
-                Resumo / queixa principal
+                Resumo / Queixa Principal
                 <textarea
                   rows={3}
                   value={anamnesisForm.summary}
@@ -268,7 +270,7 @@ export function ClientDetailPage() {
                 />
               </label>
               <label className="block text-sm lg:text-base">
-                Anotações
+                Anotações Gerais
                 <textarea
                   rows={3}
                   value={anamnesisForm.pain_points}
@@ -277,7 +279,7 @@ export function ClientDetailPage() {
                 />
               </label>
               <label className="block text-sm lg:text-base">
-                Contraindicações (opcional)
+                Contraindicações
                 <textarea
                   rows={2}
                   value={anamnesisForm.contraindications}
