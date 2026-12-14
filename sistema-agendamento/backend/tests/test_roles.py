@@ -16,10 +16,10 @@ def _user(role: UserRole, user_id: int) -> User:
     )
 
 
-def test_can_delete_own_appointment_as_therapist():
+def test_can_delete_appointment_as_any_therapist():
     therapist = _user(UserRole.therapist, 2)
     assert can_delete_appointment(therapist, 2) is True
-    assert can_delete_appointment(therapist, 3) is False
+    assert can_delete_appointment(therapist, 3) is True
 
 
 def test_can_delete_any_as_ti():

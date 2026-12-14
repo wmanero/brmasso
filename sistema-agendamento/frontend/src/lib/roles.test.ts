@@ -25,10 +25,10 @@ describe('roles', () => {
     expect(canAccessAllAppointments(user({ id: 2, role: 'therapist' }))).toBe(false)
   })
 
-  it('canDeleteAppointment respeita dono do agendamento', () => {
+  it('canDeleteAppointment para qualquer terapeuta ou TI', () => {
     const therapist = user({ id: 5, role: 'therapist' })
     expect(canDeleteAppointment(therapist, appt(5))).toBe(true)
-    expect(canDeleteAppointment(therapist, appt(6))).toBe(false)
+    expect(canDeleteAppointment(therapist, appt(6))).toBe(true)
     expect(canDeleteAppointment(user({ id: 9, role: 'ti' }), appt(6))).toBe(true)
   })
 })

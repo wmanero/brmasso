@@ -15,13 +15,12 @@ export function canAccessAllAppointments(user: User | null | undefined): boolean
   return isStaffAdmin(user)
 }
 
-/** Excluir agendamento: só os próprios (terapeuta) ou qualquer um (TI/admin). */
+/** Excluir agendamento: qualquer terapeuta ou TI/admin. */
 export function canDeleteAppointment(
   user: User | null | undefined,
-  appointment: Pick<Appointment, 'therapist_id'>,
+  _appointment: Pick<Appointment, 'therapist_id'>,
 ): boolean {
   if (!user) return false
   if (canAccessAllAppointments(user)) return true
-  if (!isClinicalProfessional(user)) return false
-  return Number(appointment.therapist_id) === Number(user.id)
+  return isClinicalProfessional(user)
 }

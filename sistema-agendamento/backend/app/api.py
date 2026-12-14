@@ -897,6 +897,8 @@ def delete_appointment(
         "client_name": client_name,
         "therapist_id": appointment.therapist_id,
         "therapist_name": appointment.therapist.full_name if appointment.therapist else None,
+        "deleted_by_user_id": current_user.id,
+        "deleted_by_user_name": current_user.full_name,
         "starts_at": appointment.starts_at.isoformat(),
         "service_name": appointment.service_name,
         "status": appointment.status.value,

@@ -118,18 +118,28 @@ def test_delete_own_appointment(client):
     assert client.get(f"/api/v1/appointments/{appt_id}", headers=_auth(token)).status_code == 404
 
 
-def test_delete_other_therapist_forbidden(client):
+def test_delete_other_therapist_allowed_and_audited(client):
     settings = get_settings()
     t1_token = _login(client, settings.therapist_1_email, settings.therapist_1_password)
-    t2_token = _login(client, settings.therapist_2_email, settings.therapist_2_password)
     _, t2_id = _therapist_ids(client, t1_token)
     client_id = _create_client(client, t1_token)
     appt_id = _create_appointment(
         client, t1_token, client_id=client_id, therapist_id=t2_id, starts_at="2030-06-16T10:00:00"
     )
 
-    forbidden = client.delete(f"/api/v1/appointments/{appt_id}", headers=_auth(t1_token))
-    assert forbidden.status_code == 403
+    deleted = client.delete(f"/api/v1/appointments/{appt_id}", headers=_auth(t1_token))
+    assert deleted.status_code == 204
+
+    logs = client.get(
+        "/api/v1/audit-logs",
+        headers=_auth(t1_token),
+        params={"action_prefix": "appointments.delete", "limit": 10},
+    )
+    assert logs.status_code == 200
+    entries = logs.json()
+    row = next(e for e in entries if e["action"] == "appointments.delete")
+    assert row["user_name"]
+    assert "Excluiu agendamento" in row["summary"]
 
 
 def test_delete_as_ti_and_audit(client):

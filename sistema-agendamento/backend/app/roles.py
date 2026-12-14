@@ -24,11 +24,11 @@ def get_clinical_professional(db: Session, therapist_id: int) -> User:
     return user
 
 
-def can_delete_appointment(user: User, therapist_id: int) -> bool:
-    """Terapeuta só remove os próprios; TI/admin podem remover qualquer um."""
+def can_delete_appointment(user: User, _therapist_id: int) -> bool:
+    """Qualquer terapeuta ativo ou TI/admin pode remover agendamentos."""
     if is_staff_admin(user):
         return True
-    return is_clinical_professional(user) and user.id == therapist_id
+    return is_clinical_professional(user)
 
 
 def require_appointment_delete_access(user: User, therapist_id: int) -> None:
