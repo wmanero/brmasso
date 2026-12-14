@@ -48,7 +48,7 @@ async function downloadAuthenticatedFile(token: string, path: string, fallbackFi
 
 async function request<T>(path: string, init: RequestInit = {}, token?: string | null): Promise<T> {
   const headers = new Headers(init.headers)
-  if (init.body && !headers.has('Content-Type')) {
+  if (init.body && !headers.has('Content-Type') && !(init.body instanceof FormData)) {
     headers.set('Content-Type', 'application/json')
   }
   if (token) {
@@ -298,10 +298,19 @@ export const api = {
       message: string
       page_url?: string | null
     },
+    imageFiles: File[] = [],
   ) {
+    const form = new FormData()
+    form.append('category', payload.category)
+    form.append('subject', payload.subject)
+    form.append('message', payload.message)
+    if (payload.page_url) form.append('page_url', payload.page_url)
+    for (const file of imageFiles) {
+      form.append('attachments', file, file.name)
+    }
     return request<{ ok: boolean; message: string }>(
       '/support/tickets',
-      { method: 'POST', body: JSON.stringify(payload) },
+      { method: 'POST', body: form },
       token,
     )
   },

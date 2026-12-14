@@ -34,7 +34,10 @@ class SupportTicketCreate(BaseModel):
 
 class SupportTicketSent(BaseModel):
     ok: bool = True
-    message: str = "Mensagem enviada. Obrigado pelo retorno!"
+    message: str = (
+        "Seu chamado foi enviado por e-mail para o suporte. "
+        "A equipe vai analisar e, se precisar de mais detalhes, responde no seu e-mail cadastrado."
+    )
 
 
 class UserRead(BaseModel):

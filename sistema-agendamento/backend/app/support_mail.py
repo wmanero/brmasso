@@ -5,6 +5,7 @@ from email.message import EmailMessage
 from typing import Literal
 
 from app.core.config import Settings, get_settings
+from app.support_attachments import SupportAttachment
 
 logger = logging.getLogger(__name__)
 
@@ -35,6 +36,7 @@ def send_support_ticket_email(
     reporter_email: str,
     reporter_role: str,
     page_url: str | None = None,
+    attachments: list[SupportAttachment] | None = None,
     settings: Settings | None = None,
 ) -> None:
     cfg = settings or get_settings()
@@ -61,6 +63,9 @@ def send_support_ticket_email(
     ]
     if page_url:
         body_lines.append(f"Tela: {page_url.strip()}")
+    if attachments:
+        names = ", ".join(a.filename for a in attachments)
+        body_lines.append(f"Anexos ({len(attachments)}): {names}")
 
     msg = EmailMessage()
     msg["Subject"] = subject
@@ -68,6 +73,14 @@ def send_support_ticket_email(
     msg["To"] = to_addr
     msg["Reply-To"] = reporter_email
     msg.set_content("\n".join(body_lines), charset="utf-8")
+
+    for item in attachments or []:
+        msg.add_attachment(
+            item.data,
+            maintype=item.maintype,
+            subtype=item.subtype,
+            filename=item.filename,
+        )
 
     try:
         use_ssl = cfg.smtp_use_ssl or cfg.smtp_port == 465

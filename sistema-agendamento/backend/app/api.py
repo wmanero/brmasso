@@ -1,6 +1,8 @@
 from datetime import date, datetime
+from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from pydantic import ValidationError
 from fastapi.responses import Response
 from sqlalchemy import extract, func, select
 from sqlalchemy.orm import Session, joinedload
@@ -61,6 +63,7 @@ from app.services import (
     serialize_appointment_from_db,
     serialize_user_read,
 )
+from app.support_attachments import read_support_attachments
 from app.support_mail import SupportMailError, send_support_ticket_email, smtp_is_configured
 from app.whatsapp_templates import (
     WhatsAppTemplates,
@@ -131,8 +134,12 @@ def update_whatsapp_templates(
 
 
 @router.post("/support/tickets", response_model=SupportTicketSent)
-def create_support_ticket(
-    payload: SupportTicketCreate,
+async def create_support_ticket(
+    category: Annotated[str, Form()],
+    subject: Annotated[str, Form()],
+    message: Annotated[str, Form()],
+    page_url: Annotated[str | None, Form()] = None,
+    attachments: Annotated[list[UploadFile], File()] = [],
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> SupportTicketSent:
@@ -141,17 +148,32 @@ def create_support_ticket(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="O envio de suporte por e-mail ainda não está configurado no servidor.",
         )
-    subject = payload.subject.strip()
-    message = payload.message.strip()
+    try:
+        payload = SupportTicketCreate.model_validate(
+            {
+                "category": category,
+                "subject": subject,
+                "message": message,
+                "page_url": page_url.strip() if page_url and page_url.strip() else None,
+            }
+        )
+    except ValidationError as exc:
+        detail = "; ".join(err["msg"] for err in exc.errors())
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=detail) from exc
+
+    attachment_items = await read_support_attachments(attachments)
+    subject_clean = payload.subject.strip()
+    message_clean = payload.message.strip()
     try:
         send_support_ticket_email(
             category=payload.category,
-            subject_line=subject,
-            message=message,
+            subject_line=subject_clean,
+            message=message_clean,
             reporter_name=current_user.full_name,
             reporter_email=current_user.email,
             reporter_role=current_user.role.value,
             page_url=payload.page_url,
+            attachments=attachment_items,
         )
     except SupportMailError as err:
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(err)) from err
@@ -160,11 +182,23 @@ def create_support_ticket(
         db,
         user=current_user,
         action="support.ticket_sent",
-        summary=f"Ticket de suporte ({payload.category}): {subject[:80]}",
-        details={"category": payload.category, "subject": subject},
+        summary=f"Ticket de suporte ({payload.category}): {subject_clean[:80]}",
+        details={
+            "category": payload.category,
+            "subject": subject_clean,
+            "attachment_count": len(attachment_items),
+            "attachment_names": [a.filename for a in attachment_items],
+        },
     )
     db.commit()
-    return SupportTicketSent()
+    sent = SupportTicketSent()
+    if attachment_items:
+        sent = SupportTicketSent(
+            message=(
+                f"{sent.message} {len(attachment_items)} imagem(ns) foram anexadas ao e-mail enviado ao suporte."
+            ),
+        )
+    return sent
 
 
 @router.post("/auth/change-password", status_code=status.HTTP_204_NO_CONTENT)
