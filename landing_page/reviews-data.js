@@ -335,5 +335,89 @@ window.BR_REVIEWS = [
   "stars": 5,
   "text": "Espaço aconchegante, atendimento muito profissional e humano. Excelente !!!",
   "tags": []
+  },
+  {
+    "author": "Larissa Lana",
+    "stars": 5,
+    "text": "Muito boa a experiência",
+    "tags": ["Ótimo preço"]
+  },
+  {
+    "author": "Nicolas",
+    "stars": 5,
+    "text": "",
+    "tags": []
+  },
+  {
+    "author": "Laura Carvalho",
+    "stars": 5,
+    "text": "Os dois super educados e muitos simpáticos, k lugar é aconchegante e faz vc se sentir super a vontade!!",
+    "tags": ["Ótimo preço"]
+  },
+  {
+    "author": "Telma Marinho",
+    "stars": 5,
+    "text": "Ambiente acolhedor, massagem maravilhosa, a Bárbara pensa em tudo com muito carinho e capricho para te deixar muito confortável e relaxada. Parabéns…",
+    "tags": []
+  },
+  {
+    "author": "Rosangela Santos",
+    "stars": 4,
+    "text": "Ambiente muito acolhedor, massagista muito atenciosa, bem profissional, gostei muito, vou voltar...",
+    "tags": ["Ótimo preço"]
+  },
+  {
+    "author": "Antonio Carlos Ladeira",
+    "stars": 5,
+    "text": "Excelente experiência. Super recomendo. Local aconchegante e confortável. Profissional com técnicas excelentes, estava com muita dor na lombar e após a sessão de massagem terapêutica, me senti muito melhor. Parabéns 👏👏",
+    "tags": ["Ótimo preço"]
+  },
+  {
+    "author": "Maycon Costa rocha",
+    "stars": 5,
+    "text": "Experiência sensacional! Massagem nos pés muito boa. Saí de lá praticamente flutuando, fiquei até com dó de colocar os pés no chão kkkkk. Atendimento excelente, ambiente equipadissimo e acolhedor. Recomendo demais o massagista Welton ! Já quero voltar! 👏",
+    "tags": ["Ótimo preço"]
+  },
+  {
+    "author": "Terezinha Dias",
+    "stars": 5,
+    "text": "Foi uma experiência muito boa! Um espaço muito aconchegante, profissional super competente e preço justo.",
+    "tags": ["Ótimo preço"]
+  },
+  {
+    "author": "Viana Resolve",
+    "stars": 5,
+    "text": "Experiência sensacional. O profissional é excelente, tem um toque de anjo, mãos precisas, postura respeitosa, me senti totalmente segura e a vontade. Sem contar o bom humor contagiante do massoterapeuta Welton.\nSuper recomendo. Saí de lá pisando em nuvens de tão leve que fiquei.\nFiz a massagem relaxante, a próxima será a terapêutica.",
+    "tags": ["Ótimo preço", "Ambiente Relaxante", "Animado", "Moderno", "Aconchegante"]
+  },
+  {
+    "author": "Evalda Maria Silva de Oliveirao",
+    "stars": 5,
+    "text": "Experiência maravilhosa, super recomendo",
+    "tags": ["Preço razoável", "Ambiente Relaxante", "Aconchegante"]
+  },
+  {
+    "author": "Isabel Silva",
+    "stars": 5,
+    "text": "Excelente atendimento. A massagem é muito boa. Essa eu recomendo",
+    "tags": ["Ótimo preço", "Ambiente Relaxante"]
+  },
+  {
+    "author": "Flavio Santos de Oliveira",
+    "stars": 5,
+    "text": "Boa,tanto que já estou vendo quando irei retornar",
+    "tags": []
+  },
+  {
+    "author": "ayumi yasmim",
+    "stars": 5,
+    "text": "Foi a minha primeira vez fazendo masoterapia, e foi a melhor experiência que tive. Super indico !",
+    "tags": []
+  },
+  {
+    "author": "Davi Dias",
+    "stars": 5,
+    "text": "Super indico,ótimo atendimento tanto no pré quanto no pós",
+    "tags": []
   }
 ];
